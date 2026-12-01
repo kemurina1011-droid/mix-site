@@ -24,9 +24,8 @@ export async function updateIntakeStatus() {
     const response = await fetch('https://mix-manager-app.pages.dev/api/intake-status', {
       signal: AbortSignal.timeout(5000),
     })
-    if (!response.ok) return
-    const { status, message, delivery } = presentIntakeStatus(await response.json())
-    const fields = { status, message, delivery }
+    if (!response.ok) return null
+    const fields = presentIntakeStatus(await response.json())
     for (const [name, value] of Object.entries(fields)) {
       document.querySelectorAll('[data-intake="' + name + '"]').forEach(element => {
         element.textContent = value
@@ -36,7 +35,8 @@ export async function updateIntakeStatus() {
     document.querySelectorAll('[data-intake-title]').forEach(element => {
       element.textContent = '現在の目安納期'
     })
+    return fields
   } catch {
-    // Keep the standard lead time and the contact link when the live status is unavailable.
+    return null
   }
 }

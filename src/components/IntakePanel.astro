@@ -1,54 +1,61 @@
+---
+import { intakeContact, questionLimit } from '../scripts/intakeChat.js'
+---
+
 <div class="intake-dock">
   <button
     type="button"
     class="intake-toggle"
     aria-expanded="false"
     aria-controls="intake-panel"
-    aria-label="受付状況とよくある質問"
-  ><span aria-hidden="true">‹</span><span>案内</span></button>
+    aria-label="ご依頼ガイドを開く"
+  ><span aria-hidden="true">‹</span><span>質問</span></button>
   <aside id="intake-panel" aria-labelledby="intake-panel-title" inert>
     <div class="intake-header">
-      <h2 id="intake-panel-title">ご依頼のご案内</h2>
-      <button type="button" class="intake-close" aria-label="案内を閉じる">×</button>
+      <h2 id="intake-panel-title">ご依頼ガイド</h2>
+      <button type="button" class="intake-close" aria-label="ご依頼ガイドを閉じる">×</button>
     </div>
     <dl>
       <div><dt>現在の受付状況</dt><dd data-intake="status">フォームまたはXでご確認ください</dd><dd data-intake="message" hidden></dd></div>
       <div><dt data-intake-title>通常の目安納期</dt><dd data-intake="delivery">1週間〜2週間程度</dd></div>
     </dl>
-    <section aria-labelledby="intake-faq-title">
-      <h3 id="intake-faq-title">よくある質問</h3>
-      <details>
-        <summary>料金はどこで確認できますか？</summary>
-        <p>Short・ワンコーラス・フルコーラスの料金を掲載しています。 <a href="#price">料金を見る</a></p>
-      </details>
-      <details>
-        <summary>第一稿はいつ受け取れますか？</summary>
-        <p>上記が目安です。曲や受付状況によって前後します。 <a href="#delivery">納期について</a></p>
-      </details>
-      <details>
-        <summary>音源はどうやって送りますか？</summary>
-        <p>依頼フォームから音源をアップロードするか、外部の共有URLを入力してください。 <a href="#contact">依頼フォームへ</a></p>
-      </details>
-      <details>
-        <summary>MIXには何が含まれますか？</summary>
-        <p>ピッチ・タイミング補正、MIX・マスタリング、ノイズ除去、ハモリ生成に対応しています。</p>
-      </details>
-    </section>
+    <div class="chat-log" role="log" aria-label="チャット履歴" tabindex="0">
+      <p class="chat-message">こんにちは。料金や納期、音源の送り方など、サイトに掲載している内容をご案内します。</p>
+    </div>
+    <div class="chat-suggestions" role="group" aria-label="質問の例">
+      <button type="button" data-question>料金はいくら？</button>
+      <button type="button" data-question>今の納期は？</button>
+      <button type="button" data-question>音源の送り方</button>
+      <button type="button" data-question>MIXの内容は？</button>
+    </div>
+    <form class="chat-form">
+      <label class="visually-hidden" for="intake-question">質問を入力</label>
+      <input id="intake-question" type="text" placeholder="質問を入力" autocomplete="off" maxlength={questionLimit} required />
+      <button type="submit">送信</button>
+    </form>
+    <p class="chat-feedback" role="status" hidden></p>
+    <a class="chat-contact" href={intakeContact.href} target="_blank" rel="noopener noreferrer">Xで直接相談</a>
   </aside>
 </div>
 
 <script>
   import { updateIntakeStatus } from '../scripts/intakeStatus.js'
+  import { answerIntakeQuestion, createQuestionLimiter, questionLimit } from '../scripts/intakeChat.js'
 
   const dock = document.querySelector('.intake-dock')
   const toggle = dock?.querySelector<HTMLButtonElement>('.intake-toggle')
   const panel = dock?.querySelector<HTMLElement>('#intake-panel')
   const close = dock?.querySelector<HTMLButtonElement>('.intake-close')
+  const log = panel?.querySelector<HTMLElement>('.chat-log')
+  const form = panel?.querySelector<HTMLFormElement>('.chat-form')
+  const input = form?.querySelector<HTMLInputElement>('#intake-question')
+  const feedback = panel?.querySelector<HTMLElement>('.chat-feedback')
   if (dock && toggle && panel && close) {
     const setOpen = (open: boolean, returnFocus = false) => {
       toggle.setAttribute('aria-expanded', String(open))
       panel.inert = !open
       dock.classList.toggle('is-open', open)
+      toggle.setAttribute('aria-label', open ? 'ご依頼ガイドを収納' : 'ご依頼ガイドを開く')
       if (open) close.focus({ preventScroll: true })
       else if (returnFocus) toggle.focus({ preventScroll: true })
     }
@@ -58,16 +65,72 @@
       if (event instanceof KeyboardEvent && event.key === 'Escape' && !panel.inert) setOpen(false, true)
     })
     panel.addEventListener('click', event => {
-      if (event.target instanceof Element && event.target.closest('a[href^="#"]')) setOpen(false)
+      if (event.target instanceof Element && event.target.closest('a[href^="#"]')) setOpen(false, true)
     })
   }
-  void updateIntakeStatus()
+  let live: Awaited<ReturnType<typeof updateIntakeStatus>> = null
+  void updateIntakeStatus().then(status => { live = status })
+
+  if (panel && log && form && input && feedback) {
+    const limitQuestion = createQuestionLimiter()
+    const sources = {
+      payments: Array.from(document.querySelectorAll<HTMLOptionElement>('#payment_method option[value]:not([value=""])'))
+        .map(option => option.textContent?.trim()).filter(Boolean).join('、'),
+      upload: document.querySelector<HTMLElement>('[data-guide-upload]')?.innerText.trim(),
+      revisions: document.querySelector('[data-guide-revisions]')?.textContent?.trim(),
+      included: document.querySelector('[data-guide-included]')?.textContent?.trim(),
+      standardDelivery: panel.querySelector('[data-intake="delivery"]')?.textContent?.trim(),
+    }
+
+    const ask = (value: string) => {
+      if (!value.trim()) return false
+      const retryIn = limitQuestion()
+      feedback.hidden = !retryIn
+      feedback.textContent = retryIn ? `質問が続いています。${retryIn}秒ほど待ってからお試しください。` : ''
+      if (retryIn) return false
+
+      const question = value.trim().slice(0, questionLimit)
+      const userMessage = document.createElement('p')
+      userMessage.className = 'chat-message chat-question'
+      userMessage.textContent = question
+
+      const answer = answerIntakeQuestion(question, { live, sources })
+      const reply = document.createElement('div')
+      reply.className = 'chat-message'
+      const text = document.createElement('p')
+      text.textContent = answer.text
+      reply.append(text)
+      for (const link of answer.links) {
+        const anchor = document.createElement('a')
+        anchor.href = link.href
+        anchor.textContent = link.label
+        if (link.href.startsWith('https:')) {
+          anchor.target = '_blank'
+          anchor.rel = 'noopener noreferrer'
+        }
+        reply.append(anchor)
+      }
+
+      while (log.childElementCount + 2 > 24) log.firstElementChild?.remove()
+      log.append(userMessage, reply)
+      log.scrollTop = log.scrollHeight
+      return true
+    }
+
+    form.addEventListener('submit', event => {
+      event.preventDefault()
+      if (ask(input.value)) input.value = ''
+    })
+    for (const button of panel.querySelectorAll('[data-question]')) {
+      button.addEventListener('click', () => ask(button.textContent ?? ''))
+    }
+  }
 </script>
 
 <style>
   .intake-dock {
-    position: fixed; z-index: 30; right: 0; top: min(34vh, 240px);
-    --panel-width: min(350px, calc(100vw - 48px)); color: #f4f3f9; pointer-events: none;
+    position: fixed; z-index: 30; right: 0; top: min(24dvh, 195px);
+    --panel-width: min(390px, calc(100vw - 48px)); color: #f4f3f9; pointer-events: none;
   }
   .intake-toggle, .intake-close {
     cursor: pointer; color: inherit; background: #242032; border: 1px solid #6c5f83;
@@ -84,8 +147,8 @@
   .is-open .intake-toggle span:first-child { transform: rotate(180deg); }
   aside {
     width: var(--panel-width); box-sizing: border-box;
-    max-height: min(65dvh, 590px); overflow: auto; overscroll-behavior: contain;
-    padding: 16px 20px; background: #1d1a2a; border: 1px solid #6c5f83;
+    height: min(71dvh, 620px); display: flex; flex-direction: column; gap: 8px;
+    padding: 14px; background: #1d1a2a; border: 1px solid #6c5f83;
     border-radius: 14px 0 0 14px; box-shadow: 0 14px 45px #100b20a3;
     transform: translateX(106%); visibility: hidden;
     transition: transform .22s ease, visibility .22s;
@@ -94,19 +157,55 @@
   .intake-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .intake-header h2 { margin: 0; font-size: 1.08rem; }
   .intake-close { border-radius: 8px; min-width: 36px; min-height: 36px; font-size: 1.25rem; }
-  dl { display: grid; gap: 4px; padding: 10px 12px; background: #2c263e; border-radius: 10px; }
-  dt { font-size: .75rem; color: #e0d8ed; }
-  dd { margin: 0 0 4px; font-weight: 600; overflow-wrap: anywhere; }
-  section { padding: 0; }
-  h3 { margin: 0 0 6px; font-size: .96rem; }
-  details { padding: 8px 0; border-top: 1px solid #4c425e; font-size: .85rem; }
-  summary { cursor: pointer; }
-  p { margin: 6px 0 0; }
-  a { color: #dbccff; text-decoration: underline; }
+  dl { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0; padding: 8px 10px; background: #2c263e; border-radius: 10px; }
+  dt { font-size: .68rem; color: #e0d8ed; }
+  dd { margin: 2px 0 0; line-height: 1.35; font-size: .78rem; font-weight: 600; overflow-wrap: anywhere; }
+  dd[data-intake="message"] { font-weight: 400; }
+  .chat-log {
+    flex: 1 1 0; min-height: 0; overflow: auto; overscroll-behavior: contain;
+    display: flex; flex-direction: column; gap: 7px; padding: 7px;
+    border: 1px solid #49405a; border-radius: 10px; background: #181522;
+  }
+  .chat-log :global(.chat-message) {
+    max-width: 95%; align-self: flex-start; flex-shrink: 0; margin: 0;
+    padding: 8px 10px; border-radius: 4px 11px 11px;
+    background: #2c263c; font-size: .83rem; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-line;
+  }
+  .chat-log :global(.chat-question) {
+    align-self: flex-end; border-radius: 11px 4px 11px 11px; background: #51406d;
+  }
+  .chat-log :global(.chat-message p) { margin: 0; }
+  .chat-log :global(.chat-message a) { display: block; width: fit-content; margin-top: 4px; }
+  .chat-log :global(.chat-message a), .chat-contact { color: #e1d2ff; text-decoration: underline; text-underline-offset: 2px; }
+  .chat-suggestions { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chat-suggestions button, .chat-form button {
+    padding: 4px 8px; border: 1px solid #6c5f83; border-radius: 7px;
+    background: #292439; color: inherit; font: inherit; font-size: .72rem; line-height: 1.4; cursor: pointer;
+  }
+  .chat-suggestions button:hover, .chat-form button:hover { background: #52406e; }
+  .chat-form { display: flex; gap: 5px; }
+  .chat-form input {
+    min-width: 0; flex: 1; padding: 7px 8px; border: 1px solid #6c5f83; border-radius: 7px;
+    background: #171520; color: inherit; font: inherit; font-size: 16px;
+  }
+  .chat-form input::placeholder { color: #b8b0c6; font-size: .82rem; }
+  .chat-form button { min-height: 38px; padding: 5px 11px; background: #46355c; font-size: .85rem; }
+  .chat-feedback { margin: 0; color: #ffcf9b; font-size: .75rem; }
+  .chat-contact { align-self: flex-end; width: fit-content; font-size: .75rem; }
+  .visually-hidden {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    clip-path: inset(50%); overflow: hidden; white-space: nowrap;
+  }
   @media (max-width: 600px) {
-    .intake-dock { top: auto; bottom: max(16px, env(safe-area-inset-bottom)); --panel-width: min(320px, calc(100vw - 50px)); }
+    .intake-dock { top: auto; bottom: max(12px, env(safe-area-inset-bottom)); --panel-width: min(370px, calc(100vw - 47px)); }
     .intake-toggle { top: auto; bottom: 0; }
-    aside { max-height: min(74dvh, 520px); }
+    aside { height: min(83dvh, 580px); padding: 10px; gap: 6px; }
+  }
+  @media (max-height: 450px) {
+    .intake-dock { top: auto; bottom: 7px; }
+    .intake-toggle { top: auto; bottom: 0; }
+    aside { height: calc(100dvh - 14px); overflow: auto; }
+    .chat-log { min-height: 48px; }
   }
   @media (prefers-reduced-motion: reduce) {
     aside, .intake-toggle { transition: none; }
