@@ -1,0 +1,114 @@
+<div class="intake-dock">
+  <button
+    type="button"
+    class="intake-toggle"
+    aria-expanded="false"
+    aria-controls="intake-panel"
+    aria-label="受付状況とよくある質問"
+  ><span aria-hidden="true">‹</span><span>案内</span></button>
+  <aside id="intake-panel" aria-labelledby="intake-panel-title" inert>
+    <div class="intake-header">
+      <h2 id="intake-panel-title">ご依頼のご案内</h2>
+      <button type="button" class="intake-close" aria-label="案内を閉じる">×</button>
+    </div>
+    <dl>
+      <div><dt>現在の受付状況</dt><dd data-intake="status">フォームまたはXでご確認ください</dd><dd data-intake="message" hidden></dd></div>
+      <div><dt data-intake-title>通常の目安納期</dt><dd data-intake="delivery">1週間〜2週間程度</dd></div>
+    </dl>
+    <section aria-labelledby="intake-faq-title">
+      <h3 id="intake-faq-title">よくある質問</h3>
+      <details>
+        <summary>料金はどこで確認できますか？</summary>
+        <p>Short・ワンコーラス・フルコーラスの料金を掲載しています。 <a href="#price">料金を見る</a></p>
+      </details>
+      <details>
+        <summary>第一稿はいつ受け取れますか？</summary>
+        <p>上記が目安です。曲や受付状況によって前後します。 <a href="#delivery">納期について</a></p>
+      </details>
+      <details>
+        <summary>音源はどうやって送りますか？</summary>
+        <p>依頼フォームから音源をアップロードするか、外部の共有URLを入力してください。 <a href="#contact">依頼フォームへ</a></p>
+      </details>
+      <details>
+        <summary>MIXには何が含まれますか？</summary>
+        <p>ピッチ・タイミング補正、MIX・マスタリング、ノイズ除去、ハモリ生成に対応しています。</p>
+      </details>
+    </section>
+  </aside>
+</div>
+
+<script>
+  import { updateIntakeStatus } from '../scripts/intakeStatus.js'
+
+  const dock = document.querySelector('.intake-dock')
+  const toggle = dock?.querySelector<HTMLButtonElement>('.intake-toggle')
+  const panel = dock?.querySelector<HTMLElement>('#intake-panel')
+  const close = dock?.querySelector<HTMLButtonElement>('.intake-close')
+  if (dock && toggle && panel && close) {
+    const setOpen = (open: boolean, returnFocus = false) => {
+      toggle.setAttribute('aria-expanded', String(open))
+      panel.inert = !open
+      dock.classList.toggle('is-open', open)
+      if (open) close.focus({ preventScroll: true })
+      else if (returnFocus) toggle.focus({ preventScroll: true })
+    }
+    toggle.addEventListener('click', () => setOpen(panel.inert, true))
+    close.addEventListener('click', () => setOpen(false, true))
+    dock.addEventListener('keydown', event => {
+      if (event instanceof KeyboardEvent && event.key === 'Escape' && !panel.inert) setOpen(false, true)
+    })
+    panel.addEventListener('click', event => {
+      if (event.target instanceof Element && event.target.closest('a[href^="#"]')) setOpen(false)
+    })
+  }
+  void updateIntakeStatus()
+</script>
+
+<style>
+  .intake-dock {
+    position: fixed; z-index: 30; right: 0; top: min(34vh, 240px);
+    --panel-width: min(350px, calc(100vw - 48px)); color: #f4f3f9; pointer-events: none;
+  }
+  .intake-toggle, .intake-close {
+    cursor: pointer; color: inherit; background: #242032; border: 1px solid #6c5f83;
+    font: inherit;
+  }
+  .intake-toggle {
+    position: absolute; top: 0; right: 0; display: grid; justify-items: center;
+    pointer-events: auto; min-width: 42px; min-height: 54px; padding: 4px 7px;
+    border-radius: 12px 0 0 12px; font-size: .67rem;
+    transition: transform .22s ease;
+  }
+  .intake-toggle span:first-child { font-size: 1.4rem; line-height: 1; }
+  .is-open .intake-toggle { transform: translateX(calc(-1 * var(--panel-width))); }
+  .is-open .intake-toggle span:first-child { transform: rotate(180deg); }
+  aside {
+    width: var(--panel-width); box-sizing: border-box;
+    max-height: min(65dvh, 590px); overflow: auto; overscroll-behavior: contain;
+    padding: 16px 20px; background: #1d1a2a; border: 1px solid #6c5f83;
+    border-radius: 14px 0 0 14px; box-shadow: 0 14px 45px #100b20a3;
+    transform: translateX(106%); visibility: hidden;
+    transition: transform .22s ease, visibility .22s;
+  }
+  .is-open aside { transform: translateX(0); visibility: visible; pointer-events: auto; }
+  .intake-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .intake-header h2 { margin: 0; font-size: 1.08rem; }
+  .intake-close { border-radius: 8px; min-width: 36px; min-height: 36px; font-size: 1.25rem; }
+  dl { display: grid; gap: 4px; padding: 10px 12px; background: #2c263e; border-radius: 10px; }
+  dt { font-size: .75rem; color: #e0d8ed; }
+  dd { margin: 0 0 4px; font-weight: 600; overflow-wrap: anywhere; }
+  section { padding: 0; }
+  h3 { margin: 0 0 6px; font-size: .96rem; }
+  details { padding: 8px 0; border-top: 1px solid #4c425e; font-size: .85rem; }
+  summary { cursor: pointer; }
+  p { margin: 6px 0 0; }
+  a { color: #dbccff; text-decoration: underline; }
+  @media (max-width: 600px) {
+    .intake-dock { top: auto; bottom: max(16px, env(safe-area-inset-bottom)); --panel-width: min(320px, calc(100vw - 50px)); }
+    .intake-toggle { top: auto; bottom: 0; }
+    aside { max-height: min(74dvh, 520px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    aside, .intake-toggle { transition: none; }
+  }
+</style>

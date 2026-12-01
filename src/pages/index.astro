@@ -1,4 +1,5 @@
 ---
+import IntakePanel from "../components/IntakePanel.astro";
 import "../styles/works.css";
 import "../styles/rotaryCarousel.css";
 ---
@@ -1771,6 +1772,10 @@ import "../styles/rotaryCarousel.css";
             aria-live="polite"
           ></div>
 
+          <div class="price-highlight reveal delay-b" style="margin-top: 22px;" aria-live="polite">
+            <strong data-intake-title>通常の目安納期</strong>：<span data-intake="delivery">1週間〜2週間程度</span>
+          </div>
+
           <div class="price-highlight reveal delay-b" style="margin-top: 22px;">
             <strong>基本修正以外での追加料金なし / ハモリ生成込み</strong>
             <p>
@@ -1923,6 +1928,7 @@ import "../styles/rotaryCarousel.css";
               accept-charset="UTF-8"
               class="request-form"
               id="mixRequestForm"
+              novalidate
             >
               <div class="form-grid">
                 <div class="form-group">
@@ -2051,7 +2057,8 @@ import "../styles/rotaryCarousel.css";
                         <h3 class="upload-panel-title">録音データ・関連ファイル</h3>
                         <p class="upload-panel-note">
                           このサイトから直接送信できます。最大10ファイル、1ファイル1GB、合計3GBまで。<br />
-                          対応形式：WAV / MP3 / FLAC / AIF / AIFF / ZIP
+                          対応形式：WAV / MP3 / FLAC / AIF / AIFF / ZIP<br />
+                          アップロード前に活動名と、分かる場合は曲名を入力してください。
                         </p>
                       </div>
                     </div>
@@ -2120,14 +2127,14 @@ import "../styles/rotaryCarousel.css";
                 </div>
               </div>
 
-              <button class="button button-primary" id="submitRequestButton" type="submit">この内容で依頼する</button>
+              <button class="button button-primary" id="submitRequestButton" type="submit" disabled>この内容で依頼する</button>
             </form>
 
-            <div id="mix-form-success" class="form-status success">
+            <div id="mix-form-success" class="form-status success" role="status">
               依頼を送信しました。内容を確認のうえ、折り返しご連絡いたします。しばらくお待ちください。
             </div>
 
-            <div id="mix-form-error" class="form-status error">
+            <div id="mix-form-error" class="form-status error" role="alert">
               送信に失敗しました。時間をおいて再度お試しいただくか、Xよりご連絡ください。
             </div>
           </div>
@@ -2175,7 +2182,7 @@ import "../styles/rotaryCarousel.css";
           <div class="delivery-card reveal delay-b">
             <h3>納期の目安</h3>
             <ul>
-              <li>第一稿のお渡しは、通常 <strong>7日〜14日程度</strong> を目安としております。</li>
+              <li>第一稿のお渡しは、<strong data-intake="delivery">1週間〜2週間程度</strong>を目安としております。</li>
               <li>ご依頼内容、トラック数、修正回数、受付状況により前後する場合があります。</li>
               <li>お急ぎ対応や納期指定がある場合は、事前にご相談ください。</li>
               <li>納期お任せ割引をご利用の場合は、通常進行よりお時間をいただく場合があります。</li>
@@ -2258,6 +2265,8 @@ import "../styles/rotaryCarousel.css";
       </div>
     </footer>
 
+    <IntakePanel />
+
     <script>
       const observer = new IntersectionObserver(
         (entries) => {
@@ -2301,6 +2310,8 @@ import "../styles/rotaryCarousel.css";
         });
       }
 
+      import { apiResult, audioError, contactError } from "../scripts/requestValidation.js";
+
       const R2_UPLOAD_API =
         "https://mix-upload-api.kemurina1011.workers.dev";
 
@@ -2341,6 +2352,9 @@ import "../styles/rotaryCarousel.css";
       let uploadedFileRecords = [];
       let uploadCompleted = false;
       let uploadInProgress = false;
+      let sending = false;
+      let submission = null;
+      let completed = false;
 
       let requestId = "";
       let formSessionToken = "";
@@ -2365,14 +2379,10 @@ import "../styles/rotaryCarousel.css";
         }
       };
 
-      const clearFormSession = () => {
-        requestId = "";
-        formSessionToken = "";
-        formSessionExpiresAt = 0;
+      const sessionMessage = "セキュリティ確認を完了してから、もう一度お試しください。入力とアップロード済みの音源はこの画面に残ります。";
 
-        if (requestIdField) {
-          requestIdField.value = "";
-        }
+      const promptSessionRenewal = () => {
+        if (!turnstileRequestInProgress) window.turnstile?.reset();
       };
 
       const formatBytes = (bytes) => {
@@ -2424,15 +2434,9 @@ import "../styles/rotaryCarousel.css";
       };
 
       const updateSubmitAvailability = () => {
-        if (!submitRequestButton) return;
-
-        const filesNeedUpload =
-          selectedUploadFiles.length > 0 && !uploadCompleted;
-
-        submitRequestButton.disabled =
-          uploadInProgress ||
-          filesNeedUpload ||
-          !hasValidFormSession();
+        if (submitRequestButton) {
+          submitRequestButton.disabled = sending || uploadInProgress || completed;
+        }
       };
 
       const validateSelectedFiles = (files) => {
@@ -2544,7 +2548,11 @@ import "../styles/rotaryCarousel.css";
         }
       };
 
-      const requestPresignedUrl = async (file) => {
+      const requestPresignedUrl = async (file, name, songTitle) => {
+        if (!hasValidFormSession()) {
+          promptSessionRenewal();
+          throw new Error(sessionMessage);
+        }
         const contentType =
           file.type || "application/octet-stream";
 
@@ -2559,17 +2567,18 @@ import "../styles/rotaryCarousel.css";
             body: JSON.stringify({
               requestId,
               fileName: file.name,
+              clientName: name,
+              songTitle,
               fileSize: file.size,
               contentType,
             }),
           }
         );
 
-        const data = await response.json();
-
-        if (!response.ok) {
+        const data = await response.json().catch(() => null);
+        if (!response.ok || !data?.uploadUrl || !data.objectKey) {
           throw new Error(
-            data.error || "アップロードURLの発行に失敗しました。"
+            data?.error || "アップロードURLの発行に失敗しました。"
           );
         }
 
@@ -2637,6 +2646,7 @@ import "../styles/rotaryCarousel.css";
         });
 
       const applySelectedFiles = (files) => {
+        if (uploadInProgress || sending || submission?.registered) return;
         try {
           validateSelectedFiles(files);
 
@@ -2647,8 +2657,7 @@ import "../styles/rotaryCarousel.css";
 
           if (uploadFilesButton) {
             uploadFilesButton.disabled =
-              selectedUploadFiles.length === 0 ||
-              !hasValidFormSession();
+              selectedUploadFiles.length === 0;
           }
 
           updateSubmitAvailability();
@@ -2732,26 +2741,32 @@ import "../styles/rotaryCarousel.css";
       if (uploadFilesButton) {
         uploadFilesButton.addEventListener("click", async () => {
           if (
-            uploadInProgress ||
+            uploadInProgress || sending || submission?.registered ||
             selectedUploadFiles.length === 0
           ) {
             return;
           }
 
           if (!hasValidFormSession()) {
-            setUploadMessage(
-              "セキュリティ確認を完了してからアップロードしてください。",
-              "error"
-            );
+            promptSessionRenewal();
+            setUploadMessage(sessionMessage, "error");
             return;
           }
+
+          const activityInput = document.getElementById("name");
+          if (!getFormValue("name")) {
+            setUploadMessage("先にお名前・活動名を入力してください。", "error");
+            activityInput?.focus();
+            return;
+          }
+          const name = getFormValue("name");
+          const songTitle = getFormValue("song_title");
 
           try {
             validateSelectedFiles(selectedUploadFiles);
 
             uploadInProgress = true;
             uploadCompleted = false;
-            uploadedFileRecords = [];
 
             uploadFilesButton.disabled = true;
 
@@ -2770,7 +2785,7 @@ import "../styles/rotaryCarousel.css";
             updateSubmitAvailability();
 
             for (
-              let index = 0;
+              let index = uploadedFileRecords.length;
               index < selectedUploadFiles.length;
               index += 1
             ) {
@@ -2783,7 +2798,7 @@ import "../styles/rotaryCarousel.css";
               );
 
               const presignData =
-                await requestPresignedUrl(file);
+                await requestPresignedUrl(file, name, songTitle);
 
               await uploadFileWithProgress(
                 file,
@@ -2840,7 +2855,6 @@ import "../styles/rotaryCarousel.css";
               "success"
             );
           } catch (error) {
-            uploadedFileRecords = [];
             uploadCompleted = false;
 
             if (uploadStatusField) {
@@ -2855,6 +2869,7 @@ import "../styles/rotaryCarousel.css";
             );
 
             selectedUploadFiles.forEach((_, index) => {
+              if (index < uploadedFileRecords.length) return;
               const item = uploadFileList?.querySelector(
                 `[data-upload-index="${index}"]`
               );
@@ -2878,9 +2893,7 @@ import "../styles/rotaryCarousel.css";
 
             if (uploadFilesButton) {
               uploadFilesButton.disabled =
-                selectedUploadFiles.length === 0 ||
-                uploadCompleted ||
-                !hasValidFormSession();
+                selectedUploadFiles.length === 0 || uploadCompleted;
             }
 
             updateSubmitAvailability();
@@ -2911,337 +2924,162 @@ import "../styles/rotaryCarousel.css";
         }
       };
 
-      let mixManagerRegistered = false;
-
       const getFormValue = (name) => {
         const field = mixRequestForm?.elements.namedItem(name);
-
-        if (
-          field instanceof HTMLInputElement ||
-          field instanceof HTMLSelectElement ||
-          field instanceof HTMLTextAreaElement
-        ) {
-          return field.value.trim();
-        }
-
-        return "";
+        return field instanceof HTMLInputElement || field instanceof HTMLSelectElement ||
+          field instanceof HTMLTextAreaElement ? field.value.trim() : "";
       };
 
-      const registerProjectInMixManager = async (signal) => {
-        if (mixManagerRegistered) {
-          return {
-            success: true,
-            alreadyRegistered: true,
-          };
-        }
-
-        const response = await fetch(
-          `${R2_UPLOAD_API}/submit-project`,
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${formSessionToken}`,
-            },
-            body: JSON.stringify({
-              requestId,
-              clientName: getFormValue("name"),
-              email: getFormValue("email"),
-              xAccount: getFormValue("x_account"),
-              songTitle: getFormValue("song_title"),
-              requestType: getFormValue("request_type"),
-              paymentMethod: getFormValue("payment_method"),
-              discount: getFormValue("discount"),
-              deadline: getFormValue("deadline"),
-              keyChange: getFormValue("key_change"),
-              originalUrl: getFormValue("original_url"),
-              referenceUrl: getFormValue("reference_url"),
-              externalAudioUrl: getFormValue("audio_url"),
-              message: getFormValue("message"),
-              uploadedFiles: uploadedFileRecords,
-            }),
-            signal,
-          }
-        );
-
-        const responseData = await response.json().catch(() => ({}));
-
-        if (!response.ok) {
-          throw new Error(
-            responseData.detail ||
-              responseData.error ||
-              `MIX Managerへの登録に失敗しました（${response.status}）。`
-          );
-        }
-
-        mixManagerRegistered = true;
-        return responseData;
-      };
-
-      const sendToBasin = async (signal) => {
-        const formData = new FormData(mixRequestForm);
-
-        const response = await fetch(
-          mixRequestForm.action,
-          {
-            method: "POST",
-            body: formData,
-            headers: {
-              Accept: "application/json",
-            },
-            signal,
-          }
-        );
-
-        if (!response.ok) {
-          let detail = "";
-
-          try {
-            const responseData = await response.json();
-            detail =
-              responseData?.message ||
-              responseData?.error ||
-              "";
-          } catch {
-            detail = await response.text();
-          }
-
-          throw new Error(
-            detail ||
-              `Basinへの送信に失敗しました（${response.status}）。`
-          );
-        }
-      };
-
-      const validateContactMethod = () => {
-        const email = emailInput?.value.trim() || "";
-        const xAccount = xAccountInput?.value.trim() || "";
-        const message =
-          email || xAccount
-            ? ""
-            : "Xアカウントまたはメールアドレスのどちらか一方を入力してください。";
-
+      function validateContactMethod() {
+        const message = contactError(getFormValue("email"), getFormValue("x_account"));
         emailInput?.setCustomValidity(message);
-        xAccountInput?.setCustomValidity(message);
-
-        return message === "";
-      };
-
-      [emailInput, xAccountInput].forEach((field) => {
-        field?.addEventListener("input", () => {
-          validateContactMethod();
-        });
-      });
-
-      if (mixRequestForm) {
-        mixRequestForm.addEventListener("submit", async (event) => {
-          event.preventDefault();
-
-          if (uploadInProgress) {
-            setUploadMessage(
-              "ファイルをアップロードしています。完了までお待ちください。",
-              "error"
-            );
-            return;
-          }
-
-          if (
-            selectedUploadFiles.length > 0 &&
-            !uploadCompleted
-          ) {
-            setUploadMessage(
-              "選択したファイルのアップロードを完了してから、依頼内容を送信してください。",
-              "error"
-            );
-
-            uploadMessage?.scrollIntoView({
-              behavior: "smooth",
-              block: "center",
-            });
-            return;
-          }
-
-          if (!hasValidFormSession()) {
-            setFormStatus(
-              "error",
-              "セキュリティ確認の有効期限が切れています。ページを再読み込みして、もう一度お試しください。"
-            );
-            return;
-          }
-
-          validateContactMethod();
-
-          if (!mixRequestForm.reportValidity()) {
-            return;
-          }
-
-          const originalButtonText =
-            submitRequestButton?.textContent ||
-            "この内容で依頼する";
-
-          const controller = new AbortController();
-          const timeoutId = window.setTimeout(() => {
-            controller.abort();
-          }, 30000);
-
-          try {
-            if (submitRequestButton) {
-              submitRequestButton.disabled = true;
-              submitRequestButton.textContent =
-                "案件管理へ登録中…";
-            }
-
-            basinSuccess?.classList.remove("is-visible");
-            basinError?.classList.remove("is-visible");
-
-            await registerProjectInMixManager(controller.signal);
-
-            if (submitRequestButton) {
-              submitRequestButton.textContent =
-                "通知を送信中…";
-            }
-
-            await sendToBasin(controller.signal);
-
-            setFormStatus(
-              "success",
-              "依頼を送信しました。案件管理への登録と受付通知が完了しています。内容を確認のうえ、折り返しご連絡いたします。"
-            );
-
-            if (submitRequestButton) {
-              submitRequestButton.textContent = "送信完了";
-            }
-          } catch (error) {
-            const message =
-              error instanceof DOMException &&
-              error.name === "AbortError"
-                ? "送信が30秒以内に完了しませんでした。通信状況を確認し、再度お試しください。アップロード済みファイルの再送は不要です。"
-                : error instanceof Error
-                  ? error.message
-                  : "送信に失敗しました。時間をおいて再度お試しください。";
-
-            setFormStatus("error", message);
-
-            if (submitRequestButton) {
-              submitRequestButton.disabled = false;
-              submitRequestButton.textContent =
-                originalButtonText;
-            }
-          } finally {
-            window.clearTimeout(timeoutId);
-          }
-        });
+        xAccountInput?.setCustomValidity("");
+        return message;
       }
 
-      window.onTurnstileSuccess = async (turnstileToken) => {
-        if (turnstileRequestInProgress) {
-          return;
+      [emailInput, xAccountInput].forEach(field => field?.addEventListener("input", validateContactMethod));
+
+      function snapshotSubmission() {
+        return {
+          registered: false,
+          notification: new FormData(mixRequestForm),
+          project: {
+            requestId,
+            clientName: getFormValue("name"),
+            email: getFormValue("email"),
+            xAccount: getFormValue("x_account"),
+            songTitle: getFormValue("song_title"),
+            requestType: getFormValue("request_type"),
+            paymentMethod: getFormValue("payment_method"),
+            discount: getFormValue("discount"),
+            deadline: getFormValue("deadline"),
+            keyChange: getFormValue("key_change"),
+            originalUrl: getFormValue("original_url"),
+            referenceUrl: getFormValue("reference_url"),
+            externalAudioUrl: getFormValue("audio_url"),
+            message: getFormValue("message"),
+            uploadedFiles: uploadedFileRecords.slice(),
+          },
+        };
+      }
+
+      const lockFormFields = locked => {
+        mixRequestForm?.querySelectorAll(".form-grid input, .form-grid select, .form-grid textarea, #uploadFilesButton")
+          .forEach(field => { field.disabled = locked; });
+        if (!locked && uploadFilesButton) {
+          uploadFilesButton.disabled = !selectedUploadFiles.length || uploadCompleted;
+        }
+      };
+
+      mixRequestForm?.addEventListener("submit", async event => {
+        event.preventDefault();
+        if (sending || uploadInProgress || completed) return;
+
+        if (!submission?.registered) {
+          const contact = validateContactMethod();
+          if (!mixRequestForm.reportValidity()) {
+            if (contact) setFormStatus("error", contact);
+            return;
+          }
+          const audio = audioError(getFormValue("audio_url"), selectedUploadFiles.length, uploadedFileRecords.length);
+          if (audio) {
+            setFormStatus("error", audio);
+            return;
+          }
+          if (!hasValidFormSession()) {
+            promptSessionRenewal();
+            setFormStatus("error", sessionMessage);
+            return;
+          }
+          submission = snapshotSubmission();
         }
 
-        turnstileRequestInProgress = true;
-        clearFormSession();
-
-        setTurnstileStatus(
-          "セキュリティ確認を検証しています…"
-        );
-
+        sending = true;
         updateSubmitAvailability();
-
-        if (uploadFilesButton) {
-          uploadFilesButton.disabled = true;
-        }
+        lockFormFields(true);
+        basinSuccess?.classList.remove("is-visible");
+        basinError?.classList.remove("is-visible");
 
         try {
-          const response = await fetch(
-            `${R2_UPLOAD_API}/create-form-session`,
-            {
+          if (!submission.registered) {
+            submitRequestButton.textContent = "依頼を登録中…";
+            const response = await fetch(R2_UPLOAD_API + "/submit-project", {
               method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-              },
-              body: JSON.stringify({
-                turnstileToken,
-              }),
-            }
-          );
-
-          const data = await response.json().catch(() => ({}));
-
-          if (!response.ok) {
-            throw new Error(
-              data.error ||
-                "セキュリティ確認に失敗しました。"
-            );
+              headers: { "Content-Type": "application/json", Authorization: "Bearer " + formSessionToken },
+              signal: AbortSignal.timeout(25000),
+              body: JSON.stringify(submission.project),
+            });
+            const result = await apiResult(response, "依頼を登録できませんでした。時間をおいてお試しください。");
+            if (result.requestId !== submission.project.requestId) throw new Error("受付番号を確認できませんでした。");
+            submission.registered = true;
           }
 
+          submitRequestButton.textContent = "通知を送信中…";
+          const response = await fetch(mixRequestForm.action, {
+            method: "POST",
+            body: submission.notification,
+            headers: { Accept: "application/json" },
+            signal: AbortSignal.timeout(15000),
+          });
+          const result = await response.json().catch(() => null);
+          if (!response.ok || result?.success === false || result?.error) {
+            throw new Error("受付通知に失敗しました。");
+          }
+          completed = true;
+          submitRequestButton.textContent = "送信完了";
+          setFormStatus("success", "依頼を送信しました。内容を確認のうえ、折り返しご連絡いたします。");
+        } catch (error) {
+          if (submission.registered) {
+            submitRequestButton.textContent = "受付通知を再試行";
+            setFormStatus("error", "依頼と音源は登録済みです。受付通知だけ完了していません。この画面から通知を再試行できます。");
+          } else {
+            lockFormFields(false);
+            submitRequestButton.textContent = "この内容で依頼する";
+            const message = error instanceof Error && !["TypeError", "TimeoutError", "AbortError"].includes(error.name)
+              ? error.message
+              : "依頼の登録を確認できませんでした。通信状況を確認して再試行してください。音源の再アップロードは不要です。";
+            setFormStatus("error", message);
+          }
+        } finally {
+          sending = false;
+          updateSubmitAvailability();
+        }
+      });
+
+      window.onTurnstileSuccess = async turnstileToken => {
+        if (turnstileRequestInProgress || hasValidFormSession()) return;
+        turnstileRequestInProgress = true;
+        setTurnstileStatus("セキュリティ確認を検証しています…");
+        try {
+          const response = await fetch(R2_UPLOAD_API + "/create-form-session", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: AbortSignal.timeout(12000),
+            body: JSON.stringify({ turnstileToken, previousSessionToken: formSessionToken || undefined }),
+          });
+          const data = await apiResult(response, "セキュリティ確認に失敗しました。");
+          if (!data.requestId || !data.sessionToken || !Number.isFinite(data.expiresAt) ||
+              (requestId && data.requestId !== requestId)) {
+            throw new Error("受付番号を引き継げませんでした。アップロード済みの音源がある場合は、ページを閉じる前にXからご連絡ください。");
+          }
           requestId = data.requestId;
           formSessionToken = data.sessionToken;
           formSessionExpiresAt = data.expiresAt;
-
-          if (requestIdField) {
-            requestIdField.value = requestId;
-          }
-
-          setTurnstileStatus(
-            "セキュリティ確認が完了しました。",
-            "success"
-          );
-
-          if (uploadFilesButton) {
-            uploadFilesButton.disabled =
-              selectedUploadFiles.length === 0 ||
-              uploadCompleted;
-          }
-
-          updateSubmitAvailability();
+          if (requestIdField) requestIdField.value = requestId;
+          setTurnstileStatus("セキュリティ確認が完了しました。", "success");
         } catch (error) {
-          clearFormSession();
-
-          setTurnstileStatus(
-            error instanceof Error
-              ? error.message
-              : "セキュリティ確認に失敗しました。",
-            "error"
-          );
-
-          updateSubmitAvailability();
-
-          if (window.turnstile) {
-            window.turnstile.reset();
-          }
+          setTurnstileStatus(error instanceof Error ? error.message : sessionMessage, "error");
         } finally {
           turnstileRequestInProgress = false;
+          updateSubmitAvailability();
         }
       };
 
       window.onTurnstileExpired = () => {
-        clearFormSession();
-
-        setTurnstileStatus(
-          "セキュリティ確認の有効期限が切れました。もう一度確認してください。",
-          "error"
-        );
-
-        if (uploadFilesButton) {
-          uploadFilesButton.disabled = true;
-        }
-
-        updateSubmitAvailability();
+        if (!hasValidFormSession()) setTurnstileStatus(sessionMessage, "error");
       };
-
       window.onTurnstileError = () => {
-        clearFormSession();
-
-        setTurnstileStatus(
-          "セキュリティ確認を読み込めませんでした。ページを再読み込みしてください。",
-          "error"
-        );
-
-        if (uploadFilesButton) {
-          uploadFilesButton.disabled = true;
-        }
-
-        updateSubmitAvailability();
+        if (!hasValidFormSession()) setTurnstileStatus("セキュリティ確認を読み込めませんでした。通信環境をご確認ください。", "error");
       };
 
       updateSubmitAvailability();
