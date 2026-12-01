@@ -3080,33 +3080,27 @@ import "../styles/rotaryCarousel.css";
 
       updateSubmitAvailability();
       if (turnstileContainer) {
-        const turnstileScript = document.createElement("script");
-        turnstileScript.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-        turnstileScript.addEventListener("error", showTurnstileError, { once: true });
-        turnstileScript.addEventListener("load", () => {
-          if (!window.turnstile?.ready) {
+        window.initializeRequestTurnstile = () => {
+          try {
+            turnstileWidgetId = window.turnstile.render(turnstileContainer, {
+              sitekey: turnstileContainer.dataset.sitekey,
+              action: "mix_request",
+              theme: "auto",
+              "response-field": false,
+              callback: verifyTurnstile,
+              "expired-callback": () => {
+                if (!hasValidFormSession()) setTurnstileStatus(sessionMessage, "error");
+              },
+              "error-callback": showTurnstileError,
+            });
+            if (!turnstileWidgetId) showTurnstileError();
+          } catch {
             showTurnstileError();
-            return;
           }
-          window.turnstile.ready(() => {
-            try {
-              turnstileWidgetId = window.turnstile.render(turnstileContainer, {
-                sitekey: turnstileContainer.dataset.sitekey,
-                action: "mix_request",
-                theme: "auto",
-                "response-field": false,
-                callback: verifyTurnstile,
-                "expired-callback": () => {
-                  if (!hasValidFormSession()) setTurnstileStatus(sessionMessage, "error");
-                },
-                "error-callback": showTurnstileError,
-              });
-              if (!turnstileWidgetId) showTurnstileError();
-            } catch {
-              showTurnstileError();
-            }
-          });
-        }, { once: true });
+        };
+        const turnstileScript = document.createElement("script");
+        turnstileScript.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=initializeRequestTurnstile";
+        turnstileScript.addEventListener("error", showTurnstileError, { once: true });
         document.head.append(turnstileScript);
       }
     </script>
