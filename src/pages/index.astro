@@ -1622,11 +1622,7 @@ import "../styles/rotaryCarousel.css";
       }
     </style>
 
-    <script
-      src="https://challenges.cloudflare.com/turnstile/v0/api.js"
-      async
-      defer
-    ></script>
+    <link rel="preconnect" href="https://challenges.cloudflare.com" />
   </head>
 
   <body>
@@ -2030,14 +2026,8 @@ import "../styles/rotaryCarousel.css";
                     </p>
 
                     <div
-                      class="cf-turnstile"
+                      id="requestTurnstile"
                       data-sitekey="0x4AAAAAAD0EAvkoEt8YY9Ds"
-                      data-action="mix_request"
-                      data-theme="auto"
-                      data-callback="onTurnstileSuccess"
-                      data-expired-callback="onTurnstileExpired"
-                      data-error-callback="onTurnstileError"
-                      data-response-field="false"
                     ></div>
 
                     <p
@@ -2347,6 +2337,7 @@ import "../styles/rotaryCarousel.css";
 
       const turnstileStatus =
         document.getElementById("turnstileStatus");
+      const turnstileContainer = document.getElementById("requestTurnstile");
 
       let selectedUploadFiles = [];
       let uploadedFileRecords = [];
@@ -2360,6 +2351,8 @@ import "../styles/rotaryCarousel.css";
       let formSessionToken = "";
       let formSessionExpiresAt = 0;
       let turnstileRequestInProgress = false;
+      let turnstileWidgetId = null;
+      let turnstileNeedsReset = false;
 
       const hasValidFormSession = () =>
         Boolean(
@@ -2382,7 +2375,11 @@ import "../styles/rotaryCarousel.css";
       const sessionMessage = "セキュリティ確認を完了してから、もう一度お試しください。入力とアップロード済みの音源はこの画面に残ります。";
 
       const promptSessionRenewal = () => {
-        if (!turnstileRequestInProgress) window.turnstile?.reset();
+        if (turnstileWidgetId && !turnstileRequestInProgress &&
+            (turnstileNeedsReset || (formSessionToken && !hasValidFormSession()))) {
+          turnstileNeedsReset = false;
+          window.turnstile?.reset(turnstileWidgetId);
+        }
       };
 
       const formatBytes = (bytes) => {
@@ -3046,9 +3043,10 @@ import "../styles/rotaryCarousel.css";
         }
       });
 
-      window.onTurnstileSuccess = async turnstileToken => {
+      const verifyTurnstile = async turnstileToken => {
         if (turnstileRequestInProgress || hasValidFormSession()) return;
         turnstileRequestInProgress = true;
+        turnstileNeedsReset = false;
         setTurnstileStatus("セキュリティ確認を検証しています…");
         try {
           const response = await fetch(R2_UPLOAD_API + "/create-form-session", {
@@ -3068,6 +3066,7 @@ import "../styles/rotaryCarousel.css";
           if (requestIdField) requestIdField.value = requestId;
           setTurnstileStatus("セキュリティ確認が完了しました。", "success");
         } catch (error) {
+          turnstileNeedsReset = true;
           setTurnstileStatus(error instanceof Error ? error.message : sessionMessage, "error");
         } finally {
           turnstileRequestInProgress = false;
@@ -3075,14 +3074,41 @@ import "../styles/rotaryCarousel.css";
         }
       };
 
-      window.onTurnstileExpired = () => {
-        if (!hasValidFormSession()) setTurnstileStatus(sessionMessage, "error");
-      };
-      window.onTurnstileError = () => {
+      const showTurnstileError = () => {
         if (!hasValidFormSession()) setTurnstileStatus("セキュリティ確認を読み込めませんでした。通信環境をご確認ください。", "error");
       };
 
       updateSubmitAvailability();
+      if (turnstileContainer) {
+        const turnstileScript = document.createElement("script");
+        turnstileScript.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+        turnstileScript.addEventListener("error", showTurnstileError, { once: true });
+        turnstileScript.addEventListener("load", () => {
+          if (!window.turnstile?.ready) {
+            showTurnstileError();
+            return;
+          }
+          window.turnstile.ready(() => {
+            try {
+              turnstileWidgetId = window.turnstile.render(turnstileContainer, {
+                sitekey: turnstileContainer.dataset.sitekey,
+                action: "mix_request",
+                theme: "auto",
+                "response-field": false,
+                callback: verifyTurnstile,
+                "expired-callback": () => {
+                  if (!hasValidFormSession()) setTurnstileStatus(sessionMessage, "error");
+                },
+                "error-callback": showTurnstileError,
+              });
+              if (!turnstileWidgetId) showTurnstileError();
+            } catch {
+              showTurnstileError();
+            }
+          });
+        }, { once: true });
+        document.head.append(turnstileScript);
+      }
     </script>
 
     <script>
