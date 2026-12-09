@@ -1728,19 +1728,22 @@ const firstPrice = getPricingById("first");
 
 <section class="editorial-section" id="preview">
   <div class="container">
-    <div class="editorial-heading"><div><p class="editorial-label">LISTEN</p><h2 lang="en"><MotionText text="Before / After" lang="en" /></h2></div>
-      <p>ピッチやタイミング、歌とオケのバランスがどう変わるかを聴き比べられます。</p></div>
+    <div class="editorial-heading editorial-listening-heading">
+      <h2 lang="en"><MotionText text="Before / After" lang="en" /></h2>
+    </div>
     <div class="editorial-listen">
-      <article><div class="editorial-video"><iframe src="https://www.youtube.com/embed/KuftHOlZtrM" title="歌ってみたMIX Before / After" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div><h3>MIX前後の聴き比べ</h3></article>
-      <article class="editorial-digest">
-        <div class="editorial-video">
-          <a class="editorial-video-cover" href="https://www.youtube.com/watch?v=AFOxrX_DV-s" data-digest-video aria-label="MIX実績まとめを再生">
-            <img src="https://i.ytimg.com/vi/AFOxrX_DV-s/maxresdefault.jpg" width="1280" height="720" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
-            <span class="editorial-video-play" aria-hidden="true">▶</span>
-          </a>
-        </div>
-        <h3>MIX実績まとめ</h3>
-      </article>
+      <a class="editorial-listen-link" href="https://www.youtube.com/watch?v=KuftHOlZtrM" target="_blank" rel="noopener noreferrer" aria-label="MIX前後を聴く（YouTubeを別タブで開く）">
+        <span class="editorial-listen-figure editorial-listen-signal">
+          <canvas data-listening-artwork="signal" aria-hidden="true"></canvas>
+        </span>
+        <span class="editorial-listen-action">MIX前後を聴く <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="editorial-listen-link" href="https://www.youtube.com/watch?v=AFOxrX_DV-s" target="_blank" rel="noopener noreferrer" aria-label="実績ダイジェストを見る（YouTubeを別タブで開く）">
+        <span class="editorial-listen-figure editorial-listen-orbit">
+          <canvas data-listening-artwork="orbit" aria-hidden="true"></canvas>
+        </span>
+        <span class="editorial-listen-action">実績ダイジェスト <span aria-hidden="true">↗</span></span>
+      </a>
     </div>
   </div>
 </section>
@@ -1749,8 +1752,7 @@ const firstPrice = getPricingById("first");
   <div class="container editorial-split">
     <div><p class="editorial-label">ABOUT THE SOUND</p><h2><MotionText text="歌を、前へ。" /></h2></div>
     <div class="editorial-copy">
-      <p>歌を前に出しながら、オケへ自然に馴染ませる。声の表情やニュアンスを残し、曲の中で歌がすっと届くバランスに整えます。</p>
-      <p>ピッチやタイミングは、歌い方と曲に合わせて必要なところを調整します。</p>
+      <p>声の表情を残し、伴奏の中で歌が自然に届くバランスに整えます。</p>
     </div>
   </div>
 </section>
@@ -2221,21 +2223,10 @@ const firstPrice = getPricingById("first");
 
     <script>
       import { initEditorialMotion } from "../scripts/editorialMotion.js";
+      import { initListeningArtwork } from "../scripts/listeningArtwork.js";
+
       initEditorialMotion();
-
-      const digestVideo = document.querySelector("[data-digest-video]");
-      digestVideo?.addEventListener("click", event => {
-        if (!(event instanceof MouseEvent) || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-        event.preventDefault();
-        const player = document.createElement("iframe");
-        player.src = "https://www.youtube.com/embed/AFOxrX_DV-s?autoplay=1";
-        player.title = "MIX実績まとめ";
-        player.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
-        player.allowFullscreen = true;
-        digestVideo.replaceWith(player);
-        player.focus({ preventScroll: true });
-      });
-
+      initListeningArtwork();
 
       const copyButton = document.getElementById("copyTemplateButton");
       const templateText = document.getElementById("xTemplateText");
