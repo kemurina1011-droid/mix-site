@@ -1,14 +1,39 @@
 ---
 import IntakePanel from "../components/IntakePanel.astro";
-import "../styles/works.css";
-import "../styles/rotaryCarousel.css";
+import "../styles/editorial.css";
+import { getActiveWorks, getHomeEligibleWorks } from "../data/works.js";
+import { getActivePricing, getPricingById } from "../data/pricing.js";
+import { getActiveServices } from "../data/services.js";
+import { getActiveDiscounts } from "../data/discounts.js";
+
+const featuredCredits = [
+  { id: "full-nXQ-MYNGZ_Q", song: "月のワルツ", artist: "砂つみの" },
+  { id: "full-AwDtTxBscYU", song: "スキスキ絶頂症", artist: "うたげ" },
+  { id: "full-QlIenrDbxn4", song: "シャンティ", artist: "緑月" },
+];
+const worksById = new Map(getHomeEligibleWorks().map(work => [work.id, work]));
+const featuredWorks = featuredCredits.flatMap(({ id, song, artist }) => {
+  const work = worksById.get(id);
+  return work ? [{ ...work, song, artist }] : [];
+});
+const publishedCount = getActiveWorks().length;
+const fullPrice = getPricingById("full");
+const firstPrice = getPricingById("first");
 ---
 
 <html lang="ja">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Kemurina_BGM | 歌ってみたMIX受付</title>
+    <title>KEMURINA | 歌ってみたMIX受付</title>
+    <link rel="canonical" href="https://kemurinabgm.com/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="KEMURINA | 歌ってみたMIX" />
+    <meta property="og:description" content="自然で聞きやすいMIX。歌を前に出しながら、オケへ自然に馴染ませる。" />
+    <meta property="og:url" content="https://kemurinabgm.com/" />
+    <meta property="og:image" content="https://kemurinabgm.com/studio-microphone.webp" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta
       name="description"
       content="歌を前に出しつつ、オケに自然に馴染む歌ってみたMIXをご案内しています。"
@@ -1625,97 +1650,98 @@ import "../styles/rotaryCarousel.css";
     <link rel="preconnect" href="https://challenges.cloudflare.com" />
   </head>
 
-  <body>
+  <body class="editorial-page">
     <header class="site-header">
       <div class="container header-inner">
         <div class="brand-wrap">
-          <div class="brand">Kemurina_BGM</div>
+          <a class="brand" href="/" aria-label="KEMURINA ホーム">KEMURINA</a>
         </div>
 
         <nav class="header-nav">
+          <a href="#works">作品</a>
+          <a href="#preview">試聴</a>
           <a href="#service">サービス</a>
-          <a href="#discount">割引</a>
+          <a href="#faq">FAQ</a>
           <a href="#price">料金</a>
-          <a href="#works">実績</a>
-          <a href="#contact">依頼方法</a>
-          <a href="#delivery">納期</a>
-          <a href="#terms">規約</a>
+
+          <a href="#contact" class="editorial-nav-request">依頼する</a>
+
+
         </nav>
       </div>
     </header>
 
     <main>
-      <section class="hero">
-        <div class="container hero-inner">
-          <div class="hero-title-wrap hero-animate delay-2">
-            <h1 class="hero-title">自然で聞きやすいMIXを</h1>
-          </div>
+<section class="editorial-hero">
+  <div class="container">
+    <div class="editorial-hero-top"><p class="editorial-label">VOCAL MIXING / 歌ってみたMIX</p><a href="#works" class="editorial-inline">作品を聴く <span aria-hidden="true">↓</span></a></div>
+    <div class="editorial-hero-title"><h1><span lang="en">KEMURINA</span><span class="editorial-hero-promise">自然で聞きやすいMIX。</span></h1><a class="editorial-button" href="#contact">MIXを依頼する <span aria-hidden="true">↗</span></a></div>
+    <div class="editorial-hero-visual">
+      <img src="/studio-microphone.webp" width="1536" height="1024" alt="" fetchpriority="high" />
+      <div class="editorial-hero-copy">
+        <p>歌を前に出しながら、<br />オケへ自然に馴染ませる。</p>
+      </div>
+    </div>
+    <dl class="editorial-hero-details">
+      <div><dt>Full Mix</dt><dd>{fullPrice?.priceLabel}{fullPrice?.suffix}</dd></div>
+      <div><dt>第一稿の目安</dt><dd data-intake="delivery">1週間〜2週間程度</dd></div>
+      <div><dt>無料修正</dt><dd>初回1回 / 通常2回</dd></div>
+      <div><dt>受付状況</dt><dd data-intake="status">フォームまたはXでご確認ください</dd><dd data-intake="message" hidden></dd></div>
+    </dl>
+  </div>
+</section>
 
-          <p class="hero-lead hero-animate delay-3">
-            歌を前に出しつつ、オケに自然に馴染む歌ってみたMIX。
-            ピッチ補正・タイミング補正込みで、聞きやすい仕上がりへ整えます。
-            初めてのご依頼でもお気軽にご相談ください。
-          </p>
+<section class="editorial-section" id="works">
+  <div class="container">
+    <div class="editorial-heading">
+      <div><p class="editorial-label">PORTFOLIO</p><h2 lang="en">Selected works</h2></div>
+      <a class="editorial-inline" href="/works/">Full・Shortの全作品 <span aria-hidden="true">↗</span></a>
+    </div>
+    <div class="editorial-works">
+      {featuredWorks.map(work => (
+        <article class="editorial-work">
+          <a href={`https://www.youtube.com/watch?v=${work.videoId}`} target="_blank" rel="noopener noreferrer">
+            <div class="editorial-work-cover">
+              <img src={`https://i.ytimg.com/vi/${work.videoId}/hqdefault.jpg`} width="480" height="360" alt="" loading="lazy" decoding="async" />
+              <span aria-hidden="true" class="editorial-play">▶</span>
+            </div>
+            <h3>{work.song}</h3>
+          </a>
+          <p>{work.artist} <span aria-hidden="true">·</span> 歌ってみたMIX</p>
+        </article>
+      ))}
+    </div>
+    <a class="editorial-inline editorial-work-request" href="#contact">このような仕上がりを希望する <span aria-hidden="true">↗</span></a>
+  </div>
+</section>
 
-          <div class="hero-actions hero-animate delay-4">
-            <a class="button button-primary" href="#contact">依頼する</a>
-            <a class="button button-secondary" href="#works">実績を見る</a>
-          </div>
-        </div>
-      </section>
+<section class="editorial-section" id="preview">
+  <div class="container">
+    <div class="editorial-heading"><div><p class="editorial-label">LISTEN</p><h2 lang="en">Before / After</h2></div>
+      <p>ピッチやタイミング、歌とオケのバランスがどう変わるかを聴き比べられます。</p></div>
+    <div class="editorial-listen">
+      <article><div class="editorial-video"><iframe src="https://www.youtube.com/embed/KuftHOlZtrM" title="歌ってみたMIX Before / After" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div><h3>MIX前後の聴き比べ</h3></article>
+      <article><div class="editorial-video"><iframe src="https://www.youtube.com/embed/AFOxrX_DV-s" title="MIX実績まとめ" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div><h3>MIX実績まとめ</h3></article>
+    </div>
+  </div>
+</section>
 
-      <section id="preview">
+<section class="editorial-sound editorial-section" id="sound">
+  <div class="container editorial-split">
+    <div><p class="editorial-label">ABOUT THE SOUND</p><h2>歌を、前へ。</h2></div>
+    <div class="editorial-copy">
+      <p>歌を前に出しながら、オケへ自然に馴染ませる。声の表情やニュアンスを残し、曲の中で歌がすっと届くバランスに整えます。</p>
+      <p>ピッチやタイミングは、歌い方と曲に合わせて必要なところを調整します。</p>
+    </div>
+  </div>
+</section>
+
+<section id="service">
         <div class="container">
-          <div class="section-head reveal delay-a">
-            <h2 class="section-title">仕上がりイメージ</h2>
-            <p class="section-lead">
-              まずは音で、仕上がりの方向性をご確認ください。代表実績とBefore / Afterを掲載しています。
-            </p>
-          </div>
-
-          <div class="grid-2">
-            <article class="preview-card reveal delay-a">
-              <h3>MIX実績まとめ</h3>
-              <p>これまでのMIX実績をまとめて確認したい方向けの動画です。</p>
-              <div class="preview-video">
-                <iframe
-                  src="https://www.youtube.com/embed/AFOxrX_DV-s"
-                  title="MIX実績まとめ"
-                  loading="lazy"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                  allowfullscreen
-                ></iframe>
-              </div>
-            </article>
-
-            <article class="preview-card reveal delay-b">
-              <h3>Before / After</h3>
-              <p>補正やバランス調整による変化を確認したい方向けの動画です。</p>
-              <div class="preview-video">
-                <iframe
-                  src="https://www.youtube.com/embed/KuftHOlZtrM"
-                  title="Before After"
-                  loading="lazy"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                  allowfullscreen
-                ></iframe>
-              </div>
-            </article>
-          </div>
-
-          <div class="section-cta reveal delay-c">
-            <a class="button button-secondary" href="#works">実績一覧を見る</a>
-          </div>
-        </div>
-      </section>
-
-      <section id="service">
-        <div class="container">
-          <div
-            id="serviceRotary"
-            class="rotary-section reveal delay-a"
-            aria-live="polite"
-          ></div>
+          <div class="editorial-heading"><div><p class="editorial-label">SERVICE</p><h2>MIXに含まれる作業</h2></div></div>
+          <dl class="editorial-services">
+            {getActiveServices().map(item => <div><dt>{item.title}</dt><dd><strong>{item.description}</strong><span>{item.note}</span></dd></div>)}
+          </dl>
 
           <details
             class="inline-disclosure reveal delay-b"
@@ -1744,29 +1770,31 @@ import "../styles/rotaryCarousel.css";
         </div>
       </section>
 
-      <section id="discount">
-        <div class="container">
-          <div
-            id="discountRotary"
-            class="rotary-section reveal delay-a"
-            aria-live="polite"
-          ></div>
+<section class="editorial-section" id="process">
+  <div class="container">
+    <div class="editorial-heading"><div><p class="editorial-label">HOW IT WORKS</p><h2>納品までの流れ</h2></div></div>
+    <ol class="editorial-flow">
+      <li><span aria-hidden="true">01</span><h3>送信</h3><p>フォームから依頼内容と音源をお送りください。ファイル添付と外部URLに対応しています。</p></li>
+      <li><span aria-hidden="true">02</span><h3>内容確認</h3><p>ご希望と音源を確認し、作業内容・料金・日程をご案内します。</p></li>
+      <li><span aria-hidden="true">03</span><h3>MIX・第一稿</h3><p>MIXした音源で仕上がりをご確認いただき、ご希望に応じて調整します。</p></li>
+      <li><span aria-hidden="true">04</span><h3>納品</h3><p>完成音源をお渡しします。お支払いは原則として納品後です。</p></li>
+    </ol>
+  </div>
+</section>
 
-          <p class="discount-footer-link reveal delay-c">
-            詳しい注意点・お願い事項は
-            <a class="inline-link" href="#terms">こちらの規約・注意事項</a>
-            をご確認ください。
-          </p>
-        </div>
-      </section>
+<section class="editorial-section editorial-trust" id="trust">
+  <div class="container editorial-split">
+    <div><p class="editorial-label">CREDITS</p><h2>公開作品</h2></div>
+    <div><p class="editorial-count">{publishedCount}<span>点</span></p><a class="editorial-inline" href="/works/">作品一覧で聴く <span aria-hidden="true">↗</span></a></div>
+  </div>
+</section>
 
-      <section id="price">
+<section id="price">
         <div class="container">
-          <div
-            id="pricingRotary"
-            class="rotary-section reveal delay-a"
-            aria-live="polite"
-          ></div>
+          <div class="editorial-heading"><div><p class="editorial-label">PRICING</p><h2>料金</h2></div></div>
+          <dl class="editorial-pricing">
+            {getActivePricing().map(item => <div><dt>{item.title}</dt><dd><strong>{item.priceLabel}<small>{item.suffix}</small></strong><span>{item.description} {item.note}</span></dd></div>)}
+          </dl>
 
           <div class="price-highlight reveal delay-b" style="margin-top: 22px;" aria-live="polite">
             <strong data-intake-title>通常の目安納期</strong>：<span data-intake="delivery">1週間〜2週間程度</span>
@@ -1785,128 +1813,121 @@ import "../styles/rotaryCarousel.css";
         </div>
       </section>
 
-      <section id="works">
+<section id="discount">
+        <div class="container">
+          <details class="editorial-discounts">
+            <summary>利用できる割引を見る</summary>
+            <dl class="editorial-prep">
+              {getActiveDiscounts().map(item => <div><dt>{item.title} <strong>{item.amountLabel}</strong></dt><dd>{item.description} {item.note}</dd></div>)}
+            </dl>
+            <p>割引の併用はできません。ご相談・お見積り時にお知らせください。</p>
+          </details>
+
+          <p class="discount-footer-link reveal delay-c">
+            詳しい注意点・お願い事項は
+            <a class="inline-link" href="#terms">こちらの規約・注意事項</a>
+            をご確認ください。
+          </p>
+        </div>
+      </section>
+
+<section class="editorial-section" id="before-send">
+  <div class="container editorial-split">
+    <div><p class="editorial-label">BEFORE YOU SEND</p><h2>送信前にご用意いただくもの</h2></div>
+    <dl class="editorial-prep">
+      <div><dt>音源</dt><dd>ファイルを添付するか、音源を共有できる外部URLをご用意ください。WAV、MP3、FLAC、AIF、AIFF、ZIPに対応しています。添付は最大10件、1件につき1GB、合計3GBまでです。</dd></div>
+      <div><dt>ご連絡先</dt><dd>Xアカウントまたはメールアドレスのどちらか一方をお知らせください。両方の入力も可能です。</dd></div>
+      <div><dt>任意の情報</dt><dd>本家・参考音源のURL、キー、希望納期、ご要望があれば添えてください。</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section id="delivery">
         <div class="container">
           <div class="section-head reveal delay-a">
-            <h2 class="section-title">実績</h2>
+            <h2 class="section-title">目安納期</h2>
             <p class="section-lead">
-              制作実績の一部をアクセスごとにランダムでご紹介しています。
-              Full / Short を切り替えてご確認いただけます。
+              ご依頼内容や受付状況により前後しますが、下記を目安としてご案内しています。
             </p>
           </div>
 
-          <div
-            class="works-tabs reveal delay-a"
-            role="tablist"
-            aria-label="実績カテゴリ切り替え"
-          >
-            <button
-              class="works-tab is-active"
-              type="button"
-              data-home-works-tab="short"
-              aria-selected="true"
-            >
-              Short
-            </button>
-
-            <button
-              class="works-tab"
-              type="button"
-              data-home-works-tab="full"
-              aria-selected="false"
-            >
-              Full
-            </button>
-          </div>
-
-          <div
-            class="works-panel reveal delay-b"
-            data-home-works-panel="full"
-          >
-            <div class="works-scroll-wrap">
-              <div class="works-controls">
-                <button
-                  class="works-nav-button"
-                  type="button"
-                  id="homeFullPrev"
-                  aria-label="前のFull実績を見る"
-                >
-                  ←
-                </button>
-
-                <button
-                  class="works-nav-button"
-                  type="button"
-                  id="homeFullNext"
-                  aria-label="次のFull実績を見る"
-                >
-                  →
-                </button>
-              </div>
-
-              <div
-                class="works-scroll full-scroll"
-                id="homeFullWorks"
-                aria-live="polite"
-              ></div>
-            </div>
-          </div>
-
-          <div
-            class="works-panel is-active reveal delay-b"
-            data-home-works-panel="short"
-          >
-            <div class="works-scroll-wrap">
-              <div class="works-controls">
-                <button
-                  class="works-nav-button"
-                  type="button"
-                  id="homeShortPrev"
-                  aria-label="前のShort実績を見る"
-                >
-                  ←
-                </button>
-
-                <button
-                  class="works-nav-button"
-                  type="button"
-                  id="homeShortNext"
-                  aria-label="次のShort実績を見る"
-                >
-                  →
-                </button>
-              </div>
-
-              <div
-                class="works-scroll short-scroll"
-                id="homeShortWorks"
-                aria-live="polite"
-              ></div>
-            </div>
-          </div>
-
-          <div class="section-cta reveal delay-c">
-            <a
-              class="button button-secondary"
-              href="/works"
-            >
-              すべての実績を見る
-            </a>
-
-            <a
-              class="button button-secondary"
-              href="#contact"
-            >
-              このような仕上がりを希望する
-            </a>
+          <div class="delivery-card reveal delay-b">
+            <h3>納期の目安</h3>
+            <ul>
+              <li>第一稿のお渡しは、<strong data-intake="delivery">1週間〜2週間程度</strong>を目安としております。</li>
+              <li>ご依頼内容、トラック数、修正回数、受付状況により前後する場合があります。</li>
+              <li>お急ぎ対応や納期指定がある場合は、事前にご相談ください。</li>
+              <li>納期お任せ割引をご利用の場合は、通常進行よりお時間をいただく場合があります。</li>
+            </ul>
           </div>
         </div>
       </section>
 
-      <section id="contact">
+<section class="editorial-section" id="faq">
+  <div class="container editorial-split">
+    <div><p class="editorial-label">REQUEST GUIDE</p><h2 lang="en">FAQ</h2></div>
+    <div class="editorial-faq">
+      <details><summary>はじめて依頼する場合の料金は？</summary><p>{firstPrice?.priceLabel}{firstPrice?.suffix}です。内容や作業量に応じて、個別にご案内します。</p></details>
+      <details><summary>第一稿はいつ頃届きますか？</summary><p><span data-intake="delivery">1週間〜2週間程度</span>が目安です。ご希望の日程がある場合は事前にご相談ください。</p><a href="#delivery">納期の詳細を見る</a></details>
+      <details><summary>無料修正とハモリ生成は含まれますか？</summary><p>無料修正は初回1回、通常2回が目安です。ハモリ生成は基本作業に含まれます。大幅な変更や追加作業は別途ご相談ください。</p></details>
+      <details><summary>音源はどうやって送りますか？</summary><p>依頼フォームでファイルを添付するか、共有用URLを入力できます。</p><a href="#before-send">提出できる形式を見る</a></details>
+      <details><summary>いつ支払いますか？</summary><p>原則として完成音源の納品後にお支払いいただきます。</p><a href="/tokushoho">支払い方法を確認する</a></details>
+    </div>
+  </div>
+</section>
+
+<section id="terms">
         <div class="container">
           <div class="section-head reveal delay-a">
-            <h2 class="section-title">依頼方法</h2>
+            <h2 class="section-title">規約・注意事項</h2>
+            <p class="section-lead">
+              安心してご依頼いただくため、事前にご確認いただきたい内容をまとめています。
+              特に割引をご利用の場合は、該当条件をご確認ください。
+            </p>
+          </div>
+
+          <div class="terms-card reveal delay-c">
+            <details class="info-disclosure">
+              <summary>規約・注意事項の詳細を確認する</summary>
+              <div class="terms-grid">
+              <div class="terms-block">
+                <h4>割引利用について</h4>
+                <ul>
+                  <li><strong>共通：</strong>割引のご利用を希望される場合は、ご相談・お見積り時に事前申告をお願いいたします。</li>
+                  <li><strong>共通：</strong>割引の併用は不可とさせていただきます。</li>
+                  <li><strong>納期お任せ割引：</strong>納期指定・お急ぎ対応がある場合は対象外です。</li>
+                  <li><strong>銀行振込割引：</strong>お支払い方法を銀行振込でご指定いただく場合のみ適用となります。</li>
+                  <li><strong>補正不要割引：</strong>ピッチ補正・タイミング補正が不要な場合のみ適用となります。</li>
+                  <li><strong>継続依頼割引：</strong>同一名義・ご本人様からのご依頼に限ります。</li>
+                  <li><strong>ご友人紹介割引：</strong>ご紹介者様・ご友人様双方の確認が取れた場合のみ対象です。</li>
+                  <li><strong>共通：</strong>作業内容や受付状況により、適用可否をこちらで判断させていただく場合がございます。</li>
+                </ul>
+              </div>
+
+              <div class="terms-block">
+                <h4>ご依頼・作業について</h4>
+                <ul>
+                  <li>第一稿納期は目安であり、確約ではありません。受付状況や内容により変動します。</li>
+                  <li data-guide-revisions>初回依頼の無料修正は1回まで、通常依頼は2回までを目安とし、大幅修正や追加作業は別料金となる場合があります。</li>
+                  <li>音源差し替え、構成変更、追加トラック対応など、当初見積り外の作業は追加料金の対象となる場合があります。</li>
+                  <li>ご提出いただく音源状態によっては、仕上がりや対応範囲に制限が出る場合があります。</li>
+                  <li>納品後のデータ管理には限りがあるため、納品物はお早めに保存をお願いいたします。</li>
+                  <li>実績としての掲載可否は事前に確認のうえ対応します。掲載不可の場合はあらかじめお知らせください。</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-cta reveal delay-c">
+            <a class="button button-primary" href="#contact">内容を確認して依頼する</a>
+          </div>
+        </div>
+      </section>
+
+<section id="contact">
+        <div class="container">
+          <div class="section-head reveal delay-a">
+            <p class="editorial-label">REQUEST</p><h2 class="section-title">MIXを依頼する</h2>
             <p class="section-lead">
               下記フォームから直接ご依頼いただけます。音源はファイルまたはURLで送信できます。
             </p>
@@ -2156,75 +2177,6 @@ import "../styles/rotaryCarousel.css";
             <p id="copyTemplateMessage" class="sub">
               コピーしてそのままDMでお送りください。
             </p>
-          </div>
-        </div>
-      </section>
-
-      <section id="delivery">
-        <div class="container">
-          <div class="section-head reveal delay-a">
-            <h2 class="section-title">目安納期</h2>
-            <p class="section-lead">
-              ご依頼内容や受付状況により前後しますが、下記を目安としてご案内しています。
-            </p>
-          </div>
-
-          <div class="delivery-card reveal delay-b">
-            <h3>納期の目安</h3>
-            <ul>
-              <li>第一稿のお渡しは、<strong data-intake="delivery">1週間〜2週間程度</strong>を目安としております。</li>
-              <li>ご依頼内容、トラック数、修正回数、受付状況により前後する場合があります。</li>
-              <li>お急ぎ対応や納期指定がある場合は、事前にご相談ください。</li>
-              <li>納期お任せ割引をご利用の場合は、通常進行よりお時間をいただく場合があります。</li>
-            </ul>
-          </div>
-        </div>
-      </section>
-
-      <section id="terms">
-        <div class="container">
-          <div class="section-head reveal delay-a">
-            <h2 class="section-title">規約・注意事項</h2>
-            <p class="section-lead">
-              安心してご依頼いただくため、事前にご確認いただきたい内容をまとめています。
-              特に割引をご利用の場合は、該当条件をご確認ください。
-            </p>
-          </div>
-
-          <div class="terms-card reveal delay-c">
-            <details class="info-disclosure">
-              <summary>規約・注意事項の詳細を確認する</summary>
-              <div class="terms-grid">
-              <div class="terms-block">
-                <h4>割引利用について</h4>
-                <ul>
-                  <li><strong>共通：</strong>割引のご利用を希望される場合は、ご相談・お見積り時に事前申告をお願いいたします。</li>
-                  <li><strong>共通：</strong>割引の併用は不可とさせていただきます。</li>
-                  <li><strong>納期お任せ割引：</strong>納期指定・お急ぎ対応がある場合は対象外です。</li>
-                  <li><strong>銀行振込割引：</strong>お支払い方法を銀行振込でご指定いただく場合のみ適用となります。</li>
-                  <li><strong>補正不要割引：</strong>ピッチ補正・タイミング補正が不要な場合のみ適用となります。</li>
-                  <li><strong>継続依頼割引：</strong>同一名義・ご本人様からのご依頼に限ります。</li>
-                  <li><strong>ご友人紹介割引：</strong>ご紹介者様・ご友人様双方の確認が取れた場合のみ対象です。</li>
-                  <li><strong>共通：</strong>作業内容や受付状況により、適用可否をこちらで判断させていただく場合がございます。</li>
-                </ul>
-              </div>
-
-              <div class="terms-block">
-                <h4>ご依頼・作業について</h4>
-                <ul>
-                  <li>第一稿納期は目安であり、確約ではありません。受付状況や内容により変動します。</li>
-                  <li data-guide-revisions>初回依頼の無料修正は1回まで、通常依頼は2回までを目安とし、大幅修正や追加作業は別料金となる場合があります。</li>
-                  <li>音源差し替え、構成変更、追加トラック対応など、当初見積り外の作業は追加料金の対象となる場合があります。</li>
-                  <li>ご提出いただく音源状態によっては、仕上がりや対応範囲に制限が出る場合があります。</li>
-                  <li>納品後のデータ管理には限りがあるため、納品物はお早めに保存をお願いいたします。</li>
-                  <li>実績としての掲載可否は事前に確認のうえ対応します。掲載不可の場合はあらかじめお知らせください。</li>
-                </ul>
-              </div>
-            </div>
-          </div>
-
-          <div class="section-cta reveal delay-c">
-            <a class="button button-primary" href="#contact">内容を確認して依頼する</a>
           </div>
         </div>
       </section>
@@ -3103,14 +3055,6 @@ import "../styles/rotaryCarousel.css";
         turnstileScript.addEventListener("error", showTurnstileError, { once: true });
         document.head.append(turnstileScript);
       }
-    </script>
-
-    <script>
-      import { initHomeWorks } from "../scripts/homeWorks.js";
-      import { initRotaryCarousels } from "../scripts/rotaryCarousel.js";
-
-      initHomeWorks();
-      initRotaryCarousels();
     </script>
   </body>
 </html>
