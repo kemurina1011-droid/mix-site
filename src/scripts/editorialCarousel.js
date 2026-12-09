@@ -20,6 +20,15 @@ export function initEditorialCarousels() {
         Math.abs(offset(slide) - track.scrollLeft) < Math.abs(offset(slides[nearest]) - track.scrollLeft)
           ? index : nearest, 0)
       if (destination === active && Math.abs(offset(slides[active]) - track.scrollLeft) < 2) destination = null
+      const step = offset(slides[1])
+      slides.forEach((slide, index) => {
+        const relative = step ? Math.max(-1, Math.min(1, (offset(slide) - track.scrollLeft) / step)) : 0
+        const distance = Math.abs(relative)
+        slide.style.setProperty('--slide-turn', (-relative * 26) + 'deg')
+        slide.style.setProperty('--slide-scale', 1 - distance * .17)
+        slide.style.setProperty('--slide-opacity', 1 - distance * .55)
+        slide.toggleAttribute('data-carousel-active', index === active)
+      })
       const position = destination ?? active
       previous.disabled = position === 0
       next.disabled = position === slides.length - 1

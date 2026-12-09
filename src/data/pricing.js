@@ -31,7 +31,7 @@ export const pricing = [
 
   {
     id: "one-chorus",
-    title: "ワンコーラス",
+    title: "One Chorus",
     price: 3500,
     priceLabel: "¥3,500",
     suffix: "〜",
