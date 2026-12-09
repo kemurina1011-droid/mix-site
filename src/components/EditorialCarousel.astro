@@ -1,0 +1,23 @@
+---
+interface Props {
+  id: string;
+  label: string;
+  variant?: "works" | "price";
+}
+const { id, label, variant } = Astro.props;
+---
+<div class:list={["editorial-carousel", variant && "editorial-carousel-" + variant]} data-carousel>
+  <div id={id} class="editorial-carousel-track" data-carousel-track tabindex="0" role="group" aria-label={label}>
+    <slot />
+  </div>
+  <div class="editorial-carousel-controls" data-carousel-controls hidden>
+    <button type="button" data-carousel-prev aria-controls={id} aria-label={label + "を前へ"} disabled>←</button>
+    <span class="editorial-carousel-progress" data-carousel-progress aria-live="polite" aria-atomic="true"></span>
+    <button type="button" data-carousel-next aria-controls={id} aria-label={label + "を次へ"}>→</button>
+  </div>
+</div>
+
+<script>
+  import { initEditorialCarousels } from "../scripts/editorialCarousel.js";
+  initEditorialCarousels();
+</script>

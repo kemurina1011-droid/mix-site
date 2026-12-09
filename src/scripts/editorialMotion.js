@@ -16,6 +16,12 @@ export function sectionWheelDestination(starts, position, viewport, direction) {
 }
 
 export function initEditorialMotion() {
+  const header = document.querySelector('.editorial-page .site-header')
+  if (header && 'ResizeObserver' in window) {
+    const syncHeader = () => document.documentElement.style.setProperty('--site-header-height', header.offsetHeight + 'px')
+    new ResizeObserver(syncHeader).observe(header)
+    syncHeader()
+  }
   if ('IntersectionObserver' in window) {
     const textObserver = new IntersectionObserver(entries => {
       for (const { isIntersecting, target } of entries) {
@@ -57,7 +63,7 @@ export function initEditorialMotion() {
     const viewport = document.documentElement.clientHeight
     const maxScroll = document.documentElement.scrollHeight - viewport
     const starts = [...new Set([0, ...sections.slice(1).map(section =>
-      Math.min(maxScroll, Math.round(section.getBoundingClientRect().top + position))
+      Math.min(maxScroll, Math.round(section.getBoundingClientRect().top + position - (header?.offsetHeight ?? 0)))
     )])]
     const next = sectionWheelDestination(starts, position, viewport, direction)
     if (next === null) return

@@ -35,7 +35,7 @@ const needsPersonalHelp = /見積|みつもり|請求|領収書|キャンセル|
 
 function priceAnswer(question) {
   const matches = pricing.filter(plan => pricePlans[plan.id]?.test(question))
-  const amounts = (matches.length ? matches : pricing).map(plan => `${plan.title} ${plan.priceLabel}${plan.suffix}`)
+  const amounts = (matches.length ? matches : pricing).map(plan => `${plan.title} ${plan.priceLabel}`)
   return `掲載料金は${amounts.join('、')}です。内容や作業量により追加料金が発生する場合があります。`
 }
 

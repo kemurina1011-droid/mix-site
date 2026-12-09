@@ -1,6 +1,7 @@
 ---
 import IntakePanel from "../components/IntakePanel.astro";
 import MotionText from "../components/MotionText.astro";
+import EditorialCarousel from "../components/EditorialCarousel.astro";
 import "../styles/editorial.css";
 import { getHomeEligibleWorks } from "../data/works.js";
 import { getActivePricing, getPricingById } from "../data/pricing.js";
@@ -1663,6 +1664,7 @@ const firstPrice = getPricingById("first");
           <a href="#service">サービス</a>
           <a href="#faq">FAQ</a>
           <a href="#price">料金</a>
+          <a href="#discount">割引</a>
 
           <a href="#contact" class="editorial-nav-request">依頼する</a>
 
@@ -1680,11 +1682,11 @@ const firstPrice = getPricingById("first");
     </div>
     <div class="editorial-hero-layout">
       <div class="editorial-hero-title">
+        <div class="editorial-smoke" aria-hidden="true"><span></span><span></span><span></span></div>
         <h1>
           <MotionText text="KEMURINA" lang="en" class="editorial-wordmark" />
           <MotionText text="自然で聞きやすいMIX。" class="editorial-hero-promise" />
         </h1>
-        <p class="editorial-hero-copy">歌を前に出しながら、<br />オケへ自然に馴染ませる。</p>
         <a class="editorial-button" href="#contact">MIXを依頼する <span aria-hidden="true">↗</span></a>
       </div>
       <div class="editorial-hero-visual">
@@ -1692,7 +1694,7 @@ const firstPrice = getPricingById("first");
       </div>
     </div>
     <dl class="editorial-hero-details">
-      <div><dt>Full Mix</dt><dd>{fullPrice?.priceLabel}{fullPrice?.suffix}</dd></div>
+      <div><dt>Full Mix</dt><dd>{fullPrice?.priceLabel}</dd></div>
       <div><dt>第一稿の目安</dt><dd data-intake="delivery">1週間〜2週間程度</dd></div>
       <div><dt>無料修正</dt><dd>初回1回 / 通常2回</dd></div>
       <div><dt>受付状況</dt><dd data-intake="status">フォームまたはXでご確認ください</dd><dd data-intake="message" hidden></dd></div>
@@ -1706,7 +1708,7 @@ const firstPrice = getPricingById("first");
       <div><p class="editorial-label">PORTFOLIO</p><h2 lang="en"><MotionText text="Selected works" lang="en" /></h2></div>
       <a class="editorial-inline" href="/works/">Full・Shortの全作品 <span aria-hidden="true">↗</span></a>
     </div>
-    <div class="editorial-works">
+    <EditorialCarousel id="work-slides" label="ポートフォリオ" variant="works">
       {featuredWorks.map(work => (
         <article class="editorial-work">
           <a href={`https://www.youtube.com/watch?v=${work.videoId}`} target="_blank" rel="noopener noreferrer">
@@ -1719,7 +1721,7 @@ const firstPrice = getPricingById("first");
           <p>{work.artist} <span aria-hidden="true">·</span> 歌ってみたMIX</p>
         </article>
       ))}
-    </div>
+    </EditorialCarousel>
     <a class="editorial-inline editorial-work-request" href="#contact">このような仕上がりを希望する <span aria-hidden="true">↗</span></a>
   </div>
 </section>
@@ -1748,9 +1750,15 @@ const firstPrice = getPricingById("first");
 <section id="service">
         <div class="container">
           <div class="editorial-heading"><div><p class="editorial-label">SERVICE</p><h2><MotionText text="MIXに含まれる作業" /></h2></div></div>
-          <dl class="editorial-services">
-            {getActiveServices().map(item => <div><dt>{item.title}</dt><dd><strong>{item.description}</strong><span>{item.note}</span></dd></div>)}
-          </dl>
+          <EditorialCarousel id="service-slides" label="MIXに含まれる作業">
+            {getActiveServices().map(item => (
+              <article class="editorial-slide">
+                <h3>{item.title}</h3>
+                <p>{item.description}</p>
+                <p class="editorial-slide-note">{item.note}</p>
+              </article>
+            ))}
+          </EditorialCarousel>
 
           <details
             class="inline-disclosure reveal delay-b"
@@ -1782,56 +1790,48 @@ const firstPrice = getPricingById("first");
 <section class="editorial-section" id="process">
   <div class="container">
     <div class="editorial-heading"><div><p class="editorial-label">HOW IT WORKS</p><h2><MotionText text="納品までの流れ" /></h2></div></div>
-    <ol class="editorial-flow">
-      <li><span aria-hidden="true">01</span><h3>送信</h3><p>フォームから依頼内容と音源をお送りください。ファイル添付と外部URLに対応しています。</p></li>
-      <li><span aria-hidden="true">02</span><h3>内容確認</h3><p>ご希望と音源を確認し、作業内容・料金・日程をご案内します。</p></li>
-      <li><span aria-hidden="true">03</span><h3>MIX・第一稿</h3><p>MIXした音源で仕上がりをご確認いただき、ご希望に応じて調整します。</p></li>
-      <li><span aria-hidden="true">04</span><h3>納品</h3><p>完成音源をお渡しします。お支払いは原則として納品後です。</p></li>
-    </ol>
+    <EditorialCarousel id="process-slides" label="納品までの流れ">
+      <article class="editorial-slide"><span class="editorial-step">01</span><h3>送信</h3><p>フォームから依頼内容と音源をお送りください。ファイル添付と外部URLに対応しています。</p></article>
+      <article class="editorial-slide"><span class="editorial-step">02</span><h3>内容確認</h3><p>ご希望と音源を確認し、作業内容・料金・日程をご案内します。</p></article>
+      <article class="editorial-slide"><span class="editorial-step">03</span><h3>MIX・第一稿</h3><p>MIXした音源で仕上がりをご確認いただき、ご希望に応じて調整します。</p></article>
+      <article class="editorial-slide"><span class="editorial-step">04</span><h3>納品</h3><p>完成音源をお渡しします。お支払いは原則として納品後です。</p></article>
+    </EditorialCarousel>
   </div>
 </section>
 
 <section id="price">
-        <div class="container">
-          <div class="editorial-heading"><div><p class="editorial-label">PRICING</p><h2><MotionText text="料金" /></h2></div></div>
-          <dl class="editorial-pricing">
-            {getActivePricing().map(item => <div><dt>{item.title}</dt><dd><strong>{item.priceLabel}<small>{item.suffix}</small></strong><span>{item.description} {item.note}</span></dd></div>)}
-          </dl>
-
-          <div class="price-highlight reveal delay-b" style="margin-top: 22px;" aria-live="polite">
-            <strong data-intake-title>通常の目安納期</strong>：<span data-intake="delivery">1週間〜2週間程度</span>
-          </div>
-
-          <div class="price-highlight reveal delay-b" style="margin-top: 22px;">
-            <strong>基本修正以外での追加料金なし / ハモリ生成込み</strong>
-            <p data-guide-included>
-              基本内容の範囲であれば追加料金なし。ハモリ生成も含めてご案内しています。
-            </p>
-          </div>
-
-          <div class="section-cta reveal delay-c">
-            <a class="button button-primary" href="#contact">料金を確認して依頼する</a>
-          </div>
-        </div>
-      </section>
+  <div class="container">
+    <div class="editorial-heading"><div><p class="editorial-label">PRICING</p><h2><MotionText text="料金" /></h2></div></div>
+    <EditorialCarousel id="price-slides" label="基本料金" variant="price">
+      {getActivePricing().map(item => (
+        <article class="editorial-slide editorial-price-slide">
+          <h3>{item.title}</h3>
+          <p class="editorial-amount">{item.priceLabel}</p>
+        </article>
+      ))}
+    </EditorialCarousel>
+    <div class="editorial-price-links">
+      <a class="editorial-inline" href="#discount">割引を見る <span aria-hidden="true">↓</span></a>
+      <a class="editorial-button" href="#contact">MIXを依頼する <span aria-hidden="true">↗</span></a>
+    </div>
+  </div>
+</section>
 
 <section id="discount">
-        <div class="container">
-          <details class="editorial-discounts">
-            <summary>利用できる割引を見る</summary>
-            <dl class="editorial-prep">
-              {getActiveDiscounts().map(item => <div><dt>{item.title} <strong>{item.amountLabel}</strong></dt><dd>{item.description} {item.note}</dd></div>)}
-            </dl>
-            <p>割引の併用はできません。ご相談・お見積り時にお知らせください。</p>
-          </details>
-
-          <p class="discount-footer-link reveal delay-c">
-            詳しい注意点・お願い事項は
-            <a class="inline-link" href="#terms">こちらの規約・注意事項</a>
-            をご確認ください。
-          </p>
-        </div>
-      </section>
+  <div class="container">
+    <div class="editorial-heading"><div><p class="editorial-label">DISCOUNTS</p><h2><MotionText text="割引" /></h2></div></div>
+    <EditorialCarousel id="discount-slides" label="割引">
+      {getActiveDiscounts().map(item => (
+        <article class="editorial-slide">
+          <h3>{item.title}</h3>
+          <p class="editorial-amount">{item.amountLabel}</p>
+          <p>{item.note}</p>
+        </article>
+      ))}
+    </EditorialCarousel>
+    <p class="editorial-discount-terms">割引の併用はできません。ご相談・お見積り時にお知らせください。 <a class="editorial-inline" href="#terms">適用条件を見る</a></p>
+  </div>
+</section>
 
 <section class="editorial-section" id="before-send">
   <div class="container editorial-split">
@@ -1869,9 +1869,9 @@ const firstPrice = getPricingById("first");
   <div class="container editorial-split">
     <div><p class="editorial-label">REQUEST GUIDE</p><h2 lang="en"><MotionText text="FAQ" lang="en" /></h2></div>
     <div class="editorial-faq">
-      <details><summary>はじめて依頼する場合の料金は？</summary><p>{firstPrice?.priceLabel}{firstPrice?.suffix}です。内容や作業量に応じて、個別にご案内します。</p></details>
+      <details><summary>はじめて依頼する場合の料金は？</summary><p>{firstPrice?.priceLabel}です。内容や作業量に応じて、個別にご案内します。</p></details>
       <details><summary>第一稿はいつ頃届きますか？</summary><p><span data-intake="delivery">1週間〜2週間程度</span>が目安です。ご希望の日程がある場合は事前にご相談ください。</p><a href="#delivery">納期の詳細を見る</a></details>
-      <details><summary>無料修正とハモリ生成は含まれますか？</summary><p>無料修正は初回1回、通常2回が目安です。ハモリ生成は基本作業に含まれます。大幅な変更や追加作業は別途ご相談ください。</p></details>
+      <details><summary>無料修正とハモリ生成は含まれますか？</summary><p>無料修正は初回1回、通常2回が目安です。<span data-guide-included>基本内容の範囲であれば追加料金なし。ハモリ生成も含めてご案内しています。</span>大幅な変更や追加作業は別途ご相談ください。</p></details>
       <details><summary>音源はどうやって送りますか？</summary><p>依頼フォームでファイルを添付するか、共有用URLを入力できます。</p><a href="#before-send">提出できる形式を見る</a></details>
       <details><summary>いつ支払いますか？</summary><p>原則として完成音源の納品後にお支払いいただきます。</p><a href="/tokushoho">支払い方法を確認する</a></details>
     </div>
@@ -1981,8 +1981,8 @@ const firstPrice = getPricingById("first");
                 </div>
 
                 <div class="form-group">
-                  <label for="discount">割引利用</label>
-                  <select id="discount" name="discount">
+                  <label for="requestDiscount">割引利用</label>
+                  <select id="requestDiscount" name="discount">
                     <option value="">選択してください</option>
                     <option value="delivery-flex">納期お任せ割引</option>
                     <option value="bank-transfer">銀行振込割引</option>

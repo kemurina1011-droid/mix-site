@@ -24,6 +24,7 @@ test('answers free-form plan, price and delivery questions from published data',
 test('uses published form and work details and covers all suggested questions', () => {
   const ask = question => answerIntakeQuestion(question, { sources })
   assert.match(ask('料金はいくら？').text, /¥2,500/)
+  assert.doesNotMatch(ask('料金はいくら？').text, /[〜～]/)
   assert.match(ask('今の納期は？').text, /通常の目安は1週間〜2週間程度.*最新の目安は確認できません/)
   assert.match(ask('音源の送り方').text, /共有URL/)
   assert.match(ask('MIXの内容は？').text, /ピッチ補正.*マスタリング/)
