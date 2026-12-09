@@ -1,7 +1,8 @@
 ---
 import IntakePanel from "../components/IntakePanel.astro";
+import MotionText from "../components/MotionText.astro";
 import "../styles/editorial.css";
-import { getActiveWorks, getHomeEligibleWorks } from "../data/works.js";
+import { getHomeEligibleWorks } from "../data/works.js";
 import { getActivePricing, getPricingById } from "../data/pricing.js";
 import { getActiveServices } from "../data/services.js";
 import { getActiveDiscounts } from "../data/discounts.js";
@@ -16,7 +17,6 @@ const featuredWorks = featuredCredits.flatMap(({ id, song, artist }) => {
   const work = worksById.get(id);
   return work ? [{ ...work, song, artist }] : [];
 });
-const publishedCount = getActiveWorks().length;
 const fullPrice = getPricingById("full");
 const firstPrice = getPricingById("first");
 ---
@@ -32,7 +32,7 @@ const firstPrice = getPricingById("first");
     <meta property="og:title" content="KEMURINA | 歌ってみたMIX" />
     <meta property="og:description" content="自然で聞きやすいMIX。歌を前に出しながら、オケへ自然に馴染ませる。" />
     <meta property="og:url" content="https://kemurinabgm.com/" />
-    <meta property="og:image" content="https://kemurinabgm.com/studio-microphone.webp" />
+    <meta property="og:image" content="https://kemurinabgm.com/site-icon.jpg.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta
       name="description"
@@ -1674,12 +1674,21 @@ const firstPrice = getPricingById("first");
     <main>
 <section class="editorial-hero">
   <div class="container">
-    <div class="editorial-hero-top"><p class="editorial-label">VOCAL MIXING / 歌ってみたMIX</p><a href="#works" class="editorial-inline">作品を聴く <span aria-hidden="true">↓</span></a></div>
-    <div class="editorial-hero-title"><h1><span lang="en">KEMURINA</span><span class="editorial-hero-promise">自然で聞きやすいMIX。</span></h1><a class="editorial-button" href="#contact">MIXを依頼する <span aria-hidden="true">↗</span></a></div>
-    <div class="editorial-hero-visual">
-      <img src="/studio-microphone.webp" width="1536" height="1024" alt="" fetchpriority="high" />
-      <div class="editorial-hero-copy">
-        <p>歌を前に出しながら、<br />オケへ自然に馴染ませる。</p>
+    <div class="editorial-hero-top">
+      <p class="editorial-label">VOCAL MIXING / 歌ってみたMIX</p>
+      <a href="#works" class="editorial-inline">作品を聴く <span aria-hidden="true">↓</span></a>
+    </div>
+    <div class="editorial-hero-layout">
+      <div class="editorial-hero-title">
+        <h1>
+          <MotionText text="KEMURINA" lang="en" class="editorial-wordmark" />
+          <MotionText text="自然で聞きやすいMIX。" class="editorial-hero-promise" />
+        </h1>
+        <p class="editorial-hero-copy">歌を前に出しながら、<br />オケへ自然に馴染ませる。</p>
+        <a class="editorial-button" href="#contact">MIXを依頼する <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="editorial-hero-visual">
+        <img src="/site-icon.jpg.jpg" width="2048" height="2048" alt="KEMURINAのイラスト" fetchpriority="high" />
       </div>
     </div>
     <dl class="editorial-hero-details">
@@ -1694,7 +1703,7 @@ const firstPrice = getPricingById("first");
 <section class="editorial-section" id="works">
   <div class="container">
     <div class="editorial-heading">
-      <div><p class="editorial-label">PORTFOLIO</p><h2 lang="en">Selected works</h2></div>
+      <div><p class="editorial-label">PORTFOLIO</p><h2 lang="en"><MotionText text="Selected works" lang="en" /></h2></div>
       <a class="editorial-inline" href="/works/">Full・Shortの全作品 <span aria-hidden="true">↗</span></a>
     </div>
     <div class="editorial-works">
@@ -1717,7 +1726,7 @@ const firstPrice = getPricingById("first");
 
 <section class="editorial-section" id="preview">
   <div class="container">
-    <div class="editorial-heading"><div><p class="editorial-label">LISTEN</p><h2 lang="en">Before / After</h2></div>
+    <div class="editorial-heading"><div><p class="editorial-label">LISTEN</p><h2 lang="en"><MotionText text="Before / After" lang="en" /></h2></div>
       <p>ピッチやタイミング、歌とオケのバランスがどう変わるかを聴き比べられます。</p></div>
     <div class="editorial-listen">
       <article><div class="editorial-video"><iframe src="https://www.youtube.com/embed/KuftHOlZtrM" title="歌ってみたMIX Before / After" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div><h3>MIX前後の聴き比べ</h3></article>
@@ -1728,7 +1737,7 @@ const firstPrice = getPricingById("first");
 
 <section class="editorial-sound editorial-section" id="sound">
   <div class="container editorial-split">
-    <div><p class="editorial-label">ABOUT THE SOUND</p><h2>歌を、前へ。</h2></div>
+    <div><p class="editorial-label">ABOUT THE SOUND</p><h2><MotionText text="歌を、前へ。" /></h2></div>
     <div class="editorial-copy">
       <p>歌を前に出しながら、オケへ自然に馴染ませる。声の表情やニュアンスを残し、曲の中で歌がすっと届くバランスに整えます。</p>
       <p>ピッチやタイミングは、歌い方と曲に合わせて必要なところを調整します。</p>
@@ -1738,7 +1747,7 @@ const firstPrice = getPricingById("first");
 
 <section id="service">
         <div class="container">
-          <div class="editorial-heading"><div><p class="editorial-label">SERVICE</p><h2>MIXに含まれる作業</h2></div></div>
+          <div class="editorial-heading"><div><p class="editorial-label">SERVICE</p><h2><MotionText text="MIXに含まれる作業" /></h2></div></div>
           <dl class="editorial-services">
             {getActiveServices().map(item => <div><dt>{item.title}</dt><dd><strong>{item.description}</strong><span>{item.note}</span></dd></div>)}
           </dl>
@@ -1772,7 +1781,7 @@ const firstPrice = getPricingById("first");
 
 <section class="editorial-section" id="process">
   <div class="container">
-    <div class="editorial-heading"><div><p class="editorial-label">HOW IT WORKS</p><h2>納品までの流れ</h2></div></div>
+    <div class="editorial-heading"><div><p class="editorial-label">HOW IT WORKS</p><h2><MotionText text="納品までの流れ" /></h2></div></div>
     <ol class="editorial-flow">
       <li><span aria-hidden="true">01</span><h3>送信</h3><p>フォームから依頼内容と音源をお送りください。ファイル添付と外部URLに対応しています。</p></li>
       <li><span aria-hidden="true">02</span><h3>内容確認</h3><p>ご希望と音源を確認し、作業内容・料金・日程をご案内します。</p></li>
@@ -1782,16 +1791,9 @@ const firstPrice = getPricingById("first");
   </div>
 </section>
 
-<section class="editorial-section editorial-trust" id="trust">
-  <div class="container editorial-split">
-    <div><p class="editorial-label">CREDITS</p><h2>公開作品</h2></div>
-    <div><p class="editorial-count">{publishedCount}<span>点</span></p><a class="editorial-inline" href="/works/">作品一覧で聴く <span aria-hidden="true">↗</span></a></div>
-  </div>
-</section>
-
 <section id="price">
         <div class="container">
-          <div class="editorial-heading"><div><p class="editorial-label">PRICING</p><h2>料金</h2></div></div>
+          <div class="editorial-heading"><div><p class="editorial-label">PRICING</p><h2><MotionText text="料金" /></h2></div></div>
           <dl class="editorial-pricing">
             {getActivePricing().map(item => <div><dt>{item.title}</dt><dd><strong>{item.priceLabel}<small>{item.suffix}</small></strong><span>{item.description} {item.note}</span></dd></div>)}
           </dl>
@@ -1865,7 +1867,7 @@ const firstPrice = getPricingById("first");
 
 <section class="editorial-section" id="faq">
   <div class="container editorial-split">
-    <div><p class="editorial-label">REQUEST GUIDE</p><h2 lang="en">FAQ</h2></div>
+    <div><p class="editorial-label">REQUEST GUIDE</p><h2 lang="en"><MotionText text="FAQ" lang="en" /></h2></div>
     <div class="editorial-faq">
       <details><summary>はじめて依頼する場合の料金は？</summary><p>{firstPrice?.priceLabel}{firstPrice?.suffix}です。内容や作業量に応じて、個別にご案内します。</p></details>
       <details><summary>第一稿はいつ頃届きますか？</summary><p><span data-intake="delivery">1週間〜2週間程度</span>が目安です。ご希望の日程がある場合は事前にご相談ください。</p><a href="#delivery">納期の詳細を見る</a></details>
@@ -1927,7 +1929,7 @@ const firstPrice = getPricingById("first");
 <section id="contact">
         <div class="container">
           <div class="section-head reveal delay-a">
-            <p class="editorial-label">REQUEST</p><h2 class="section-title">MIXを依頼する</h2>
+            <p class="editorial-label">REQUEST</p><h2 class="section-title"><MotionText text="MIXを依頼する" /></h2>
             <p class="section-lead">
               下記フォームから直接ご依頼いただけます。音源はファイルまたはURLで送信できます。
             </p>
@@ -2210,23 +2212,8 @@ const firstPrice = getPricingById("first");
     <IntakePanel />
 
     <script>
-      const observer = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              entry.target.classList.add("is-visible");
-              observer.unobserve(entry.target);
-            }
-          });
-        },
-        {
-          threshold: 0.14,
-        }
-      );
-
-      document.querySelectorAll(".reveal").forEach((el) => {
-        observer.observe(el);
-      });
+      import { initEditorialMotion } from "../scripts/editorialMotion.js";
+      initEditorialMotion();
 
       const copyButton = document.getElementById("copyTemplateButton");
       const templateText = document.getElementById("xTemplateText");

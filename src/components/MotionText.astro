@@ -1,0 +1,30 @@
+---
+interface Props {
+  text: string;
+  class?: string;
+  lang?: string;
+}
+
+const { text, class: className, lang } = Astro.props;
+const segmenter = new Intl.Segmenter(lang ?? "ja", { granularity: "grapheme" });
+let letterIndex = 0;
+const words = text.split(/(\s+)/u).map(word => ({
+  word,
+  letters: Array.from(segmenter.segment(word), ({ segment }) => ({
+    glyph: segment,
+    delay: letterIndex++ * 26,
+  })),
+}));
+---
+<span class:list={["motion-text", className]} lang={lang} data-motion-text>
+  <span class="motion-text-label">{text}</span>
+  <span class="motion-text-visual" aria-hidden="true">
+    {words.map(({ word, letters }) => /^\s+$/u.test(word) ? word : (
+      <span class:list={["motion-word", { "motion-word-keep": /^[\w/]+$/u.test(word) }]}>
+        {letters.map(({ glyph, delay }) => (
+          <span class="motion-glyph" style={`--glyph-delay: ${delay}ms`}>{glyph}</span>
+        ))}
+      </span>
+    ))}
+  </span>
+</span>
