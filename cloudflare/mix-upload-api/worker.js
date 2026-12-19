@@ -1,4 +1,5 @@
 const ALLOWED_ORIGINS = new Set([
+  "https://mix.kemurina.com",
   "https://kemurinabgm.com",
   "https://www.kemurinabgm.com",
 ]);
