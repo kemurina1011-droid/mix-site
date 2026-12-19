@@ -1,2153 +1,404 @@
 ---
+// 案A「Stage」— 1画面に1枚のカードを置く縦カルーセル（design-lab/mix/2026-12-19_fable-3案/plan-a が原本）
 import IntakePanel from "../components/IntakePanel.astro";
-import "../styles/works.css";
-import "../styles/rotaryCarousel.css";
+import "../styles/planA/base.css";
+import "../styles/planA/stage.css";
+import "../styles/planA/sections.css";
+import { getActiveServices } from "../data/services.js";
+import { getActivePricing } from "../data/pricing.js";
+import { getActiveDiscounts } from "../data/discounts.js";
+
+// 本番（main ブランチの Cloudflare Pages ビルド）以外は検索に載せない
+const isProduction = process.env.CF_PAGES_BRANCH === "main";
+
+const services = getActiveServices();
+const pricing = getActivePricing();
+const discounts = getActiveDiscounts();
+const kanji = ["〇", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十"];
+const minPrice = Math.min(...pricing.map((p) => p.price)).toLocaleString("ja-JP");
+const payments = ["銀行振込", "Apple Pay", "Google Pay", "クレジットカード", "PayPay"];
+const img = (name: string) => `/images/plan-a/u-${name}.jpg`;
+
+// カード（上から順に）。bg は背景のぼかし用、glyph は背景の巨大な一文字
+const cards = [
+  { slug: "statement", en: "Statement", title: "自然で、聞きやすく。", lede: "歌ってみたMIX受付｜Kemurina_BGM", meta: ["歌を前に。", "オケに、自然に。"], glyph: "歌", src: img("1516280440614-37939bbacd81"), alt: "赤い光の中に浮かぶステージマイク" },
+  { slug: "preview", en: "Listen", title: "まずは、音で。", lede: "仕上がりの方向性を、耳でたしかめる。", meta: ["実績と Before / After を、", "二本の動画で。"], glyph: "聴", src: img("1484876065684-b683cf17d276"), alt: "青緑の逆光の中でマイクに向かうシンガーのシルエット" },
+  { slug: "service", en: "Service", title: `${kanji[services.length] ?? services.length}つの工程。`, lede: "楽曲と歌唱に合わせて、丁寧に。", meta: ["補正からマスタリングまで、", "ひとつの流れで。"], glyph: "整", src: img("1598488035139-bdbb2231ce04"), alt: "暖色の照明に照らされたレコーディングスタジオの卓" },
+  { slug: "price", en: "Price", title: `¥${minPrice}から。`, lede: "プランと割引。", meta: ["ハモリ生成込み。", "追加料金なし。"], glyph: "価", src: img("1620641788421-7a1c342ea42e"), alt: "暗い紫の中に灯るピンクの光" },
+  { slug: "works", en: "Works", title: "作品で、たしかめる。", lede: "制作実績を、アクセスごとにランダムで。", meta: ["Short / Full の実績を、", "アクセスごとに。"], glyph: "作", src: img("1493225457124-a3eb161ffa5f"), alt: "赤い光とスモークの中で歌うシンガー" },
+  { slug: "delivery", en: "Delivery", title: "お届けまで。", lede: "第一稿までの目安と、進め方。", meta: ["第一稿までの目安と、", "進め方。"], glyph: "期", src: img("1478737270239-2f02b77fc618"), alt: "暗いスタジオに置かれたコンデンサーマイク" },
+  { slug: "terms", en: "Terms", title: "ご依頼の前に。", lede: "割引の条件と、作業についてのお約束。", meta: ["割引の条件と、", "作業についてのお約束。"], glyph: "約", src: img("1563089145-599997674d42"), alt: "紫とピンクのネオンの光" },
+].map((c, i) => ({ ...c, no: kanji[i + 1] }));
 ---
 
 <html lang="ja">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Kemurina_BGM | 歌ってみたMIX受付</title>
-    <link rel="canonical" href="https://mix.kemurina.com/" />
-    <meta property="og:url" content="https://mix.kemurina.com/" />
-    <meta property="og:title" content="Kemurina_BGM | 歌ってみたMIX受付" />
-    <meta property="og:type" content="website" />
-    <meta property="og:image" content="https://mix.kemurina.com/site-icon.jpg.jpg" />
-    <meta
-      name="description"
-      content="歌を前に出しつつ、オケに自然に馴染む歌ってみたMIXをご案内しています。"
-    />
-
-    <style>
-      :root {
-        --bg: #151517;
-        --bg-soft: #1d1d21;
-        --panel: rgba(255, 255, 255, 0.05);
-        --line: rgba(255, 255, 255, 0.08);
-        --text: #f3f3f4;
-        --muted: #b8b8be;
-        --accent: #dbdde2;
-        --accent-hover: #f0f1f3;
-        --accent-dark: #111214;
-        --max-width: 1120px;
-        --success-bg: rgba(70, 180, 120, 0.12);
-        --success-line: rgba(70, 180, 120, 0.35);
-        --error-bg: rgba(220, 90, 90, 0.12);
-        --error-line: rgba(220, 90, 90, 0.35);
-      }
-
-      * {
-        box-sizing: border-box;
-      }
-
-      html {
-        scroll-behavior: smooth;
-      }
-
-      body {
-        margin: 0;
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans",
-          "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
-        color: var(--text);
-        background:
-          radial-gradient(circle at 20% 0%, rgba(255,255,255,0.05), transparent 28%),
-          radial-gradient(circle at 80% 20%, rgba(255,255,255,0.035), transparent 22%),
-          linear-gradient(180deg, #111214 0%, #18191c 45%, #1f2024 100%);
-        line-height: 1.75;
-        letter-spacing: 0.01em;
-        overflow-x: hidden;
-      }
-
-      body::before {
-        content: "";
-        position: fixed;
-        inset: -10% -10% auto -10%;
-        height: 60vh;
-        background:
-          radial-gradient(circle at 30% 40%, rgba(255,255,255,0.04), transparent 22%),
-          radial-gradient(circle at 70% 30%, rgba(255,255,255,0.03), transparent 18%);
-        filter: blur(40px);
-        pointer-events: none;
-        z-index: 0;
-        animation: ambientShift 14s ease-in-out infinite alternate;
-      }
-
-      @keyframes ambientShift {
-        0% {
-          transform: translate3d(0, 0, 0) scale(1);
-          opacity: 0.9;
-        }
-        100% {
-          transform: translate3d(0, 18px, 0) scale(1.03);
-          opacity: 1;
-        }
-      }
-
-      a {
-        color: inherit;
-        text-decoration: none;
-      }
-
-      .container {
-        width: min(var(--max-width), calc(100% - 32px));
-        margin: 0 auto;
-        position: relative;
-        z-index: 1;
-      }
-
-      .site-header {
-        position: sticky;
-        top: 0;
-        z-index: 30;
-        backdrop-filter: blur(14px);
-        background: rgba(20, 20, 22, 0.72);
-        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-      }
-
-      .header-inner {
-        min-height: 72px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 20px;
-      }
-
-      .brand-wrap {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        min-width: 0;
-      }
-
-      .brand {
-        font-size: 20px;
-        font-weight: 700;
-        letter-spacing: 0.05em;
-        line-height: 1;
-        white-space: nowrap;
-      }
-
-      .header-nav {
-        display: flex;
-        gap: 18px;
-        flex-wrap: wrap;
-      }
-
-      .header-nav a {
-        font-size: 14px;
-        color: var(--muted);
-        transition: color 0.2s ease;
-      }
-
-      .header-nav a:hover {
-        color: var(--text);
-      }
-
-      .hero {
-        padding: 112px 0 92px;
-      }
-
-      .hero-inner {
-        max-width: 980px;
-        animation: heroScaleIn 1.2s cubic-bezier(0.22, 1, 0.36, 1) both;
-        transform-origin: center top;
-      }
-
-      @keyframes heroScaleIn {
-        0% {
-          opacity: 0;
-          transform: translateY(30px) scale(1.02);
-        }
-        100% {
-          opacity: 1;
-          transform: translateY(0) scale(1);
-        }
-      }
-
-      .hero-animate {
-        opacity: 0;
-        transform: translateY(24px);
-        animation: heroReveal 1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-      }
-
-      .hero-animate.delay-2 {
-        animation-delay: 0.18s;
-      }
-
-      .hero-animate.delay-3 {
-        animation-delay: 0.38s;
-      }
-
-      .hero-animate.delay-4 {
-        animation-delay: 0.58s;
-      }
-
-      @keyframes heroReveal {
-        to {
-          opacity: 1;
-          transform: translateY(0);
-        }
-      }
-
-      .hero-title-wrap {
-        position: relative;
-        display: inline-block;
-        max-width: 100%;
-      }
-
-      .hero-title-wrap::after {
-        content: "";
-        position: absolute;
-        left: 7%;
-        right: 7%;
-        bottom: -10px;
-        height: 34px;
-        background: radial-gradient(
-          ellipse at center,
-          rgba(255,255,255,0.12) 0%,
-          rgba(255,255,255,0.05) 38%,
-          transparent 78%
-        );
-        filter: blur(18px);
-        pointer-events: none;
-        opacity: 0.9;
-      }
-
-      .hero-title {
-        position: relative;
-        z-index: 1;
-        margin: 22px 0 18px;
-        font-size: clamp(24px, 4.3vw, 64px);
-        line-height: 1.08;
-        letter-spacing: -0.05em;
-        white-space: nowrap;
-        color: transparent;
-        background: linear-gradient(
-          180deg,
-          rgba(255,255,255,0.98) 0%,
-          rgba(236,236,240,0.9) 42%,
-          rgba(186,186,194,0.72) 100%
-        );
-        -webkit-background-clip: text;
-        background-clip: text;
-        text-shadow:
-          0 0 12px rgba(255,255,255,0.06),
-          0 10px 28px rgba(255,255,255,0.04);
-        filter: saturate(0.88);
-      }
-
-      .hero-lead {
-        max-width: 820px;
-        margin: 0;
-        font-size: 18px;
-        color: var(--muted);
-      }
-
-      .hero-actions {
-        display: flex;
-        gap: 12px;
-        flex-wrap: wrap;
-        margin-top: 30px;
-      }
-
-      .button {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-height: 50px;
-        padding: 0 22px;
-        border-radius: 999px;
-        font-weight: 700;
-        transition: transform 0.25s ease, background 0.25s ease, border-color 0.25s ease;
-        border: 1px solid transparent;
-        font: inherit;
-        cursor: pointer;
-      }
-
-      .button-primary {
-        background: var(--accent);
-        color: var(--accent-dark);
-      }
-
-      .button-primary:hover {
-        transform: translateY(-2px) scale(1.01);
-        background: var(--accent-hover);
-      }
-
-      .button-secondary {
-        background: rgba(255, 255, 255, 0.03);
-        border-color: var(--line);
-        color: var(--text);
-      }
-
-      .button-secondary:hover {
-        transform: translateY(-2px);
-        background: rgba(255, 255, 255, 0.07);
-      }
-
-      .inline-link {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        color: var(--text);
-        border-bottom: 1px solid rgba(255,255,255,0.2);
-        padding-bottom: 1px;
-      }
-
-      .inline-link:hover {
-        color: var(--accent-hover);
-        border-bottom-color: rgba(255,255,255,0.45);
-      }
-
-      section {
-        padding: 88px 0;
-      }
-
-      .section-head {
-        margin-bottom: 26px;
-      }
-
-      .section-title {
-        margin: 0 0 10px;
-        font-size: clamp(28px, 4vw, 44px);
-        line-height: 1.15;
-        letter-spacing: -0.03em;
-      }
-
-      .section-lead {
-        margin: 0;
-        color: var(--muted);
-        max-width: 760px;
-      }
-
-      .grid-2 {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 16px;
-      }
-
-      .grid-3 {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 16px;
-      }
-
-      .card,
-      .price-card,
-      .cta,
-      .works-card,
-      .discount-card,
-      .terms-card,
-      .payment-card,
-      .recommend-line,
-      .preview-card,
-      .delivery-card {
-        transition:
-          transform 0.5s cubic-bezier(0.22, 1, 0.36, 1),
-          background 0.25s ease,
-          border-color 0.25s ease,
-          opacity 1s cubic-bezier(0.22, 1, 0.36, 1);
-      }
-
-      .card,
-      .discount-card,
-      .terms-card,
-      .payment-card,
-      .recommend-line,
-      .preview-card,
-      .delivery-card {
-        padding: 24px;
-        border-radius: 28px;
-        background: linear-gradient(
-          180deg,
-          rgba(255, 255, 255, 0.06),
-          rgba(255, 255, 255, 0.03)
-        );
-        border: 1px solid var(--line);
-      }
-
-      .card:hover,
-      .discount-card:hover,
-      .terms-card:hover,
-      .payment-card:hover,
-      .recommend-line:hover,
-      .preview-card:hover,
-      .delivery-card:hover {
-        transform: translateY(-6px);
-        background: linear-gradient(
-          180deg,
-          rgba(255, 255, 255, 0.075),
-          rgba(255, 255, 255, 0.04)
-        );
-      }
-
-      .card h3,
-      .discount-card h3,
-      .terms-card h3,
-      .payment-card h3,
-      .preview-card h3,
-      .delivery-card h3 {
-        margin: 0 0 10px;
-        font-size: 20px;
-      }
-
-      .card p,
-      .card li,
-      .discount-card p,
-      .discount-card li,
-      .terms-card p,
-      .terms-card li,
-      .payment-card p,
-      .payment-card li,
-      .preview-card p,
-      .delivery-card p,
-      .delivery-card li {
-        color: var(--muted);
-      }
-
-      .card ul,
-      .discount-card ul,
-      .terms-card ul,
-      .payment-card ul,
-      .delivery-card ul {
-        margin: 10px 0 0;
-        padding-left: 18px;
-      }
-
-      .preview-card {
-        overflow: hidden;
-      }
-
-      .preview-video {
-        position: relative;
-        width: 100%;
-        padding-top: 56.25%;
-        margin-top: 14px;
-        border-radius: 20px;
-        overflow: hidden;
-        background: rgba(255,255,255,0.03);
-        border: 1px solid rgba(255,255,255,0.06);
-      }
-
-      .preview-video iframe {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        border: 0;
-      }
-
-      .recommend-line {
-        padding: 18px 20px;
-      }
-
-      .recommend-label {
-        display: block;
-        margin-bottom: 10px;
-        font-size: 15px;
-        color: var(--text);
-        font-weight: 700;
-      }
-
-      .recommend-chips {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 10px;
-      }
-
-      .recommend-chip,
-      .payment-chip,
-      .works-tab {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-height: 40px;
-        padding: 0 14px;
-        border-radius: 999px;
-        background: rgba(255, 255, 255, 0.04);
-        border: 1px solid rgba(255,255,255,0.08);
-        color: var(--text);
-        font-size: 14px;
-      }
-
-      .discount-grid {
-        display: grid;
-        grid-template-columns: repeat(5, minmax(0, 1fr));
-        gap: 16px;
-        margin-bottom: 16px;
-      }
-
-      .discount-card .discount-name {
-        display: block;
-        margin-bottom: 8px;
-        font-size: 16px;
-        color: var(--text);
-        font-weight: 700;
-      }
-
-      .discount-card .discount-value {
-        display: block;
-        margin-bottom: 10px;
-        font-size: 28px;
-        line-height: 1.1;
-        font-weight: 800;
-        letter-spacing: -0.03em;
-      }
-
-      .discount-card p {
-        margin: 0;
-        font-size: 14px;
-        line-height: 1.7;
-      }
-
-      .discount-footer-link {
-        margin-top: 14px;
-        color: var(--muted);
-      }
-
-      .price-stack {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 14px;
-      }
-
-      .price-card {
-        min-width: 0;
-        padding: 22px 20px;
-        border-radius: 26px;
-        background: linear-gradient(
-          180deg,
-          rgba(255, 255, 255, 0.07),
-          rgba(255, 255, 255, 0.04)
-        );
-        border: 1px solid var(--line);
-      }
-
-      .price-card:hover {
-        transform: translateY(-6px);
-      }
-
-      .price-label {
-        color: var(--muted);
-        font-size: 14px;
-        margin-bottom: 8px;
-      }
-
-      .price-value {
-        font-size: 32px;
-        font-weight: 800;
-        line-height: 1.15;
-        letter-spacing: -0.03em;
-      }
-
-      .price-subtext {
-        margin-top: 10px;
-        color: var(--muted);
-        font-size: 14px;
-        line-height: 1.7;
-      }
-
-      .price-highlight {
-        margin-top: 16px;
-        padding: 18px 20px;
-        border-radius: 22px;
-        background: linear-gradient(
-          180deg,
-          rgba(219, 221, 226, 0.14),
-          rgba(255, 255, 255, 0.05)
-        );
-        border: 1px solid rgba(219, 221, 226, 0.18);
-      }
-
-      .price-highlight strong {
-        display: block;
-        margin-bottom: 6px;
-        font-size: 16px;
-      }
-
-      .price-highlight p {
-        margin: 0;
-        color: var(--muted);
-      }
-
-      .section-cta {
-        margin-top: 18px;
-        display: flex;
-        gap: 12px;
-        flex-wrap: wrap;
-      }
-
-      .sub {
-        color: var(--muted);
-        font-size: 13px;
-        margin-top: 8px;
-      }
-
-      .terms-grid {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 16px;
-        margin-top: 14px;
-      }
-
-      .terms-block {
-        padding: 18px;
-        border-radius: 20px;
-        background: rgba(255,255,255,0.03);
-        border: 1px solid rgba(255,255,255,0.06);
-      }
-
-      .terms-block h4 {
-        margin: 0 0 10px;
-        font-size: 16px;
-        color: var(--text);
-      }
-
-      .terms-block ul {
-        margin: 0;
-        padding-left: 18px;
-      }
-
-      .payment-list {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 10px;
-        margin-top: 14px;
-      }
-
-      .payment-note {
-        margin-top: 14px;
-        color: var(--muted);
-        font-size: 14px;
-        line-height: 1.8;
-      }
-
-      .delivery-card ul {
-        margin-top: 12px;
-      }
-
-      .works-tabs {
-        display: flex;
-        gap: 10px;
-        flex-wrap: wrap;
-        margin-bottom: 16px;
-      }
-
-      .works-tab {
-        cursor: pointer;
-        transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
-      }
-
-      .works-tab:hover {
-        transform: translateY(-1px);
-        background: rgba(255, 255, 255, 0.08);
-      }
-
-      .works-tab.is-active {
-        background: var(--accent);
-        color: var(--accent-dark);
-        border-color: transparent;
-      }
-
-      .works-panel {
-        display: none;
-      }
-
-      .works-panel.is-active {
-        display: block;
-      }
-
-      .works-scroll-wrap {
-        position: relative;
-      }
-
-      .works-controls {
-        display: flex;
-        justify-content: flex-end;
-        gap: 10px;
-        margin-bottom: 14px;
-      }
-
-      .works-nav-button {
-        width: 44px;
-        height: 44px;
-        border-radius: 999px;
-        border: 1px solid var(--line);
-        background: rgba(255, 255, 255, 0.04);
-        color: var(--text);
-        font-size: 18px;
-        cursor: pointer;
-        transition: transform 0.2s ease, background 0.25s ease;
-      }
-
-      .works-nav-button:hover {
-        transform: translateY(-2px);
-        background: rgba(255, 255, 255, 0.08);
-      }
-
-      .works-scroll {
-        display: grid;
-        grid-auto-flow: column;
-        gap: 16px;
-        overflow-x: auto;
-        padding-bottom: 8px;
-        scroll-snap-type: x mandatory;
-        -webkit-overflow-scrolling: touch;
-        scroll-behavior: smooth;
-      }
-
-      .works-scroll.full-scroll {
-        grid-auto-columns: min(520px, 88vw);
-      }
-
-      .works-scroll.short-scroll {
-        grid-auto-columns: min(260px, 72vw);
-      }
-
-      .works-scroll::-webkit-scrollbar {
-        height: 10px;
-      }
-
-      .works-scroll::-webkit-scrollbar-track {
-        background: rgba(255, 255, 255, 0.04);
-        border-radius: 999px;
-      }
-
-      .works-scroll::-webkit-scrollbar-thumb {
-        background: rgba(255, 255, 255, 0.14);
-        border-radius: 999px;
-      }
-
-      .works-scroll::-webkit-scrollbar-thumb:hover {
-        background: rgba(255, 255, 255, 0.22);
-      }
-
-      .works-card {
-        scroll-snap-align: start;
-        border-radius: 28px;
-        overflow: hidden;
-        background: linear-gradient(
-          180deg,
-          rgba(255, 255, 255, 0.06),
-          rgba(255, 255, 255, 0.03)
-        );
-        border: 1px solid var(--line);
-      }
-
-      .works-card:hover {
-        transform: translateY(-6px);
-        background: linear-gradient(
-          180deg,
-          rgba(255, 255, 255, 0.075),
-          rgba(255, 255, 255, 0.04)
-        );
-      }
-
-      .works-video {
-        position: relative;
-        width: 100%;
-        background: #000;
-        overflow: hidden;
-      }
-
-      .works-video.full-video {
-        width: 100%;
-        aspect-ratio: 16 / 9;
-        padding: 0;
-      }
-
-      .works-video iframe {
-        position: absolute;
-        inset: 0;
-        display: block;
-        width: 100%;
-        height: 100%;
-        border: 0;
-      }
-
-      .full-video-facade {
-        position: absolute;
-        inset: 0;
-        display: block;
-        width: 100%;
-        height: 100%;
-        margin: 0;
-        padding: 0;
-        border: 0;
-        border-radius: 0;
-        appearance: none;
-        background: #000;
-        overflow: hidden;
-        cursor: pointer;
-      }
-
-      .full-video-facade img {
-        position: absolute;
-        inset: 0;
-        display: block;
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        object-position: center;
-        background: #000;
-      }
-
-      .full-video-facade::after {
-        content: "";
-        position: absolute;
-        z-index: 2;
-        left: 50%;
-        top: 50%;
-        width: 74px;
-        height: 52px;
-        transform: translate(-50%, -50%);
-        border-radius: 18px;
-        background: rgba(255, 0, 0, 0.94);
-        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
-      }
-
-      .full-video-facade::before {
-        content: "";
-        position: absolute;
-        z-index: 3;
-        left: calc(50% + 3px);
-        top: 50%;
-        transform: translate(-50%, -50%);
-        width: 0;
-        height: 0;
-        border-top: 10px solid transparent;
-        border-bottom: 10px solid transparent;
-        border-left: 17px solid #fff;
-      }
-
-      .works-body {
-        padding: 18px 18px 20px;
-      }
-
-      .works-body h3 {
-        margin: 0 0 8px;
-        font-size: 18px;
-        line-height: 1.5;
-      }
-
-      .works-body p {
-        margin: 0;
-        color: var(--muted);
-        font-size: 14px;
-        line-height: 1.7;
-      }
-
-      .works-card.short-card .works-body {
-        padding: 14px 16px 18px;
-      }
-
-      .works-card.short-card .works-body h3 {
-        font-size: 16px;
-        line-height: 1.5;
-        margin: 0 0 6px;
-      }
-
-      .works-card.short-card .works-body p {
-        font-size: 13px;
-        line-height: 1.6;
-      }
-
-      .short-thumb-link {
-        position: relative;
-        display: block;
-        width: 100%;
-        aspect-ratio: 9 / 16;
-        background: #000;
-        overflow: hidden;
-      }
-
-      .short-thumb-image {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        display: block;
-        background: #000;
-      }
-
-      .short-play-badge {
-        position: absolute;
-        left: 50%;
-        top: 50%;
-        transform: translate(-50%, -50%);
-        width: 74px;
-        height: 52px;
-        border-radius: 18px;
-        background: rgba(255, 0, 0, 0.92);
-        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.32);
-      }
-
-      .short-play-badge::before {
-        content: "";
-        position: absolute;
-        left: 30px;
-        top: 16px;
-        width: 0;
-        height: 0;
-        border-top: 10px solid transparent;
-        border-bottom: 10px solid transparent;
-        border-left: 16px solid #fff;
-      }
-
-      .cta {
-        padding: 32px;
-        border-radius: 30px;
-        background:
-          radial-gradient(circle at 100% 0%, rgba(255, 255, 255, 0.08), transparent 32%),
-          linear-gradient(
-            180deg,
-            rgba(255, 255, 255, 0.07),
-            rgba(255, 255, 255, 0.04)
-          );
-        border: 1px solid rgba(255, 255, 255, 0.1);
-      }
-
-      .cta:hover {
-        transform: translateY(-4px);
-      }
-
-      .cta p {
-        margin: 0;
-        color: var(--muted);
-      }
-
-      .cta-actions {
-        display: flex;
-        gap: 12px;
-        flex-wrap: wrap;
-        margin-top: 18px;
-      }
-
-      .template-card {
-        margin-top: 18px;
-      }
-
-      .template-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 12px;
-        flex-wrap: wrap;
-      }
-
-      .template-box {
-        margin-top: 12px;
-        padding: 18px;
-        border-radius: 20px;
-        background: rgba(255, 255, 255, 0.03);
-        border: 1px solid var(--line);
-        color: var(--muted);
-        white-space: pre-wrap;
-      }
-
-      .links {
-        display: flex;
-        gap: 12px;
-        flex-wrap: wrap;
-      }
-
-      .mini-link {
-        display: inline-flex;
-        align-items: center;
-        min-height: 42px;
-        padding: 0 16px;
-        border-radius: 999px;
-        background: rgba(255, 255, 255, 0.04);
-        border: 1px solid var(--line);
-        color: var(--muted);
-        transition: transform 0.25s ease, background 0.25s ease, color 0.25s ease;
-      }
-
-      .mini-link:hover {
-        color: var(--text);
-        background: rgba(255, 255, 255, 0.07);
-        transform: translateY(-2px);
-      }
-
-      .request-form {
-        display: grid;
-        gap: 18px;
-        margin-top: 18px;
-      }
-
-      .form-grid {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 16px;
-      }
-
-      .form-group {
-        display: grid;
-        gap: 8px;
-      }
-
-      .full-width {
-        grid-column: 1 / -1;
-      }
-
-      .form-group label {
-        font-size: 14px;
-        color: var(--text);
-        font-weight: 600;
-      }
-
-      .form-group input,
-      .form-group select,
-      .form-group textarea {
-        width: 100%;
-        padding: 14px 16px;
-        border-radius: 14px;
-        border: 1px solid var(--line);
-        background: rgba(255, 255, 255, 0.04);
-        color: var(--text);
-        font: inherit;
-        outline: none;
-      }
-
-      .form-group select {
-        appearance: none;
-        -webkit-appearance: none;
-        -moz-appearance: none;
-        background:
-          linear-gradient(45deg, transparent 50%, var(--muted) 50%),
-          linear-gradient(135deg, var(--muted) 50%, transparent 50%),
-          rgba(255, 255, 255, 0.04);
-        background-position:
-          calc(100% - 20px) calc(50% - 3px),
-          calc(100% - 14px) calc(50% - 3px),
-          0 0;
-        background-size: 6px 6px, 6px 6px, 100% 100%;
-        background-repeat: no-repeat;
-        padding-right: 42px;
-      }
-
-      .form-group select option {
-        background: #1b1c1f;
-        color: #f3f3f4;
-      }
-
-      .form-group input:focus,
-      .form-group select:focus,
-      .form-group textarea:focus {
-        border-color: rgba(255,255,255,0.22);
-        background-color: rgba(255,255,255,0.06);
-      }
-
-      .form-group input::placeholder,
-      .form-group textarea::placeholder {
-        color: var(--muted);
-      }
-
-      .form-group textarea {
-        resize: vertical;
-        min-height: 140px;
-      }
-
-      .form-note {
-        margin: 0;
-        font-size: 13px;
-        color: var(--muted);
-        line-height: 1.7;
-      }
-
-      .contact-choice-note {
-        grid-column: 1 / -1;
-        margin: -4px 0 2px;
-        padding: 12px 14px;
-        border-radius: 14px;
-        background: rgba(255, 255, 255, 0.035);
-        border: 1px solid var(--line);
-        color: var(--muted);
-        font-size: 13px;
-        line-height: 1.7;
-      }
-
-      .contact-choice-note strong {
-        color: var(--text);
-      }
-
-      .info-disclosure,
-      .inline-disclosure,
-      .card-detail {
-        border-radius: 18px;
-      }
-
-      .info-disclosure > summary,
-      .inline-disclosure > summary,
-      .card-detail > summary {
-        list-style: none;
-        cursor: pointer;
-        color: var(--text);
-        font-weight: 700;
-      }
-
-      .info-disclosure > summary::-webkit-details-marker,
-      .inline-disclosure > summary::-webkit-details-marker,
-      .card-detail > summary::-webkit-details-marker {
-        display: none;
-      }
-
-      .info-disclosure > summary::after,
-      .inline-disclosure > summary::after,
-      .card-detail > summary::after {
-        content: "＋";
-        float: right;
-        color: var(--muted);
-        font-weight: 400;
-      }
-
-      .info-disclosure[open] > summary::after,
-      .inline-disclosure[open] > summary::after,
-      .card-detail[open] > summary::after {
-        content: "−";
-      }
-
-      .info-disclosure {
-        padding: 18px 20px;
-        background: rgba(255, 255, 255, 0.025);
-        border: 1px solid var(--line);
-      }
-
-      .info-disclosure > summary {
-        font-size: 16px;
-      }
-
-      .info-disclosure[open] > summary {
-        margin-bottom: 16px;
-      }
-
-      .inline-disclosure {
-        margin-top: 14px;
-        padding: 12px 14px;
-        background: rgba(255, 255, 255, 0.025);
-        border: 1px solid rgba(255,255,255,0.06);
-      }
-
-      .inline-disclosure > summary,
-      .card-detail > summary {
-        font-size: 13px;
-      }
-
-      .inline-disclosure p,
-      .card-detail p {
-        margin: 10px 0 0;
-      }
-
-      .card-detail {
-        margin-top: 12px;
-      }
-
-      .turnstile-panel {
-        padding: 18px;
-        border-radius: 20px;
-        background: rgba(255, 255, 255, 0.03);
-        border: 1px solid var(--line);
-      }
-
-      .turnstile-panel-title {
-        margin: 0 0 6px;
-        font-size: 16px;
-        color: var(--text);
-      }
-
-      .turnstile-panel-note {
-        margin: 0 0 14px;
-        color: var(--muted);
-        font-size: 13px;
-        line-height: 1.7;
-      }
-
-      .turnstile-status {
-        margin: 12px 0 0;
-        color: var(--muted);
-        font-size: 13px;
-        line-height: 1.7;
-      }
-
-      .turnstile-status.success {
-        color: #9fe0b0;
-      }
-
-      .turnstile-status.error {
-        color: #ffb2b2;
-      }
-
-      .upload-panel {
-        padding: 18px;
-        border-radius: 20px;
-        background: rgba(255, 255, 255, 0.03);
-        border: 1px solid var(--line);
-      }
-
-      .upload-panel-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: flex-start;
-        gap: 16px;
-        flex-wrap: wrap;
-      }
-
-      .upload-panel-title {
-        margin: 0;
-        font-size: 16px;
-        color: var(--text);
-      }
-
-      .upload-panel-note {
-        margin: 6px 0 0;
-        color: var(--muted);
-        font-size: 13px;
-        line-height: 1.7;
-      }
-
-      .upload-drop-zone {
-        margin-top: 14px;
-        padding: 28px 20px;
-        border: 2px dashed rgba(255, 255, 255, 0.18);
-        border-radius: 18px;
-        background: rgba(255, 255, 255, 0.025);
-        text-align: center;
-        cursor: pointer;
-        transition:
-          border-color 0.2s ease,
-          background 0.2s ease,
-          transform 0.2s ease;
-      }
-
-      .upload-drop-zone:hover,
-      .upload-drop-zone.is-dragover {
-        border-color: rgba(255, 255, 255, 0.48);
-        background: rgba(255, 255, 255, 0.07);
-        transform: translateY(-1px);
-      }
-
-      .upload-drop-zone:focus-visible {
-        outline: 2px solid var(--accent);
-        outline-offset: 3px;
-      }
-
-      .upload-drop-zone-title {
-        margin: 0;
-        color: var(--text);
-        font-size: 15px;
-        font-weight: 700;
-      }
-
-      .upload-drop-zone-note {
-        margin: 6px 0 0;
-        color: var(--muted);
-        font-size: 12px;
-        line-height: 1.7;
-      }
-
-      .upload-actions {
-        display: flex;
-        gap: 10px;
-        flex-wrap: wrap;
-        margin-top: 14px;
-      }
-
-      .upload-actions .button {
-        min-height: 44px;
-      }
-
-      .upload-file-input {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip: rect(0 0 0 0);
-        clip-path: inset(50%);
-        white-space: nowrap;
-      }
-
-      .upload-summary {
-        margin-top: 14px;
-        color: var(--muted);
-        font-size: 13px;
-      }
-
-      .upload-file-list {
-        display: grid;
-        gap: 10px;
-        margin-top: 14px;
-      }
-
-      .upload-file-item {
-        padding: 14px;
-        border-radius: 16px;
-        background: rgba(255, 255, 255, 0.035);
-        border: 1px solid rgba(255, 255, 255, 0.07);
-      }
-
-      .upload-file-row {
-        display: flex;
-        justify-content: space-between;
-        gap: 12px;
-        align-items: center;
-      }
-
-      .upload-file-name {
-        min-width: 0;
-        color: var(--text);
-        font-size: 14px;
-        overflow-wrap: anywhere;
-      }
-
-      .upload-file-size,
-      .upload-file-state {
-        color: var(--muted);
-        font-size: 12px;
-        white-space: nowrap;
-      }
-
-      .upload-progress-track {
-        width: 100%;
-        height: 8px;
-        margin-top: 10px;
-        border-radius: 999px;
-        overflow: hidden;
-        background: rgba(255, 255, 255, 0.08);
-      }
-
-      .upload-progress-bar {
-        width: 0;
-        height: 100%;
-        border-radius: inherit;
-        background: var(--accent);
-        transition: width 0.15s linear;
-      }
-
-      .upload-message {
-        display: none;
-        margin-top: 14px;
-        padding: 12px 14px;
-        border-radius: 14px;
-        font-size: 13px;
-        line-height: 1.7;
-      }
-
-      .upload-message.is-visible {
-        display: block;
-      }
-
-      .upload-message.success {
-        background: var(--success-bg);
-        border: 1px solid var(--success-line);
-      }
-
-      .upload-message.error {
-        background: var(--error-bg);
-        border: 1px solid var(--error-line);
-      }
-
-      .button:disabled {
-        cursor: not-allowed;
-        opacity: 0.48;
-        transform: none;
-      }
-
-      .form-status {
-        display: none;
-        margin-top: 18px;
-        padding: 16px 18px;
-        border-radius: 18px;
-        border: 1px solid transparent;
-        font-size: 14px;
-        line-height: 1.8;
-      }
-
-      .form-status.is-visible {
-        display: block;
-      }
-
-      .form-status.success {
-        background: var(--success-bg);
-        border-color: var(--success-line);
-        color: var(--text);
-      }
-
-      .form-status.error {
-        background: var(--error-bg);
-        border-color: var(--error-line);
-        color: var(--text);
-      }
-
-      .footer {
-        padding: 40px 0 70px;
-        color: var(--muted);
-        font-size: 14px;
-      }
-
-      .footer p {
-        margin: 0 0 10px;
-      }
-
-      .footer-links {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 12px 18px;
-        align-items: center;
-      }
-
-      .footer-links a {
-        color: var(--muted);
-        border-bottom: 1px solid rgba(255, 255, 255, 0.16);
-        padding-bottom: 2px;
-        transition: color 0.2s ease, border-bottom-color 0.2s ease;
-      }
-
-      .footer-links a:hover {
-        color: var(--text);
-        border-bottom-color: rgba(255, 255, 255, 0.45);
-      }
-
-      .divider {
-        height: 1px;
-        background: rgba(255, 255, 255, 0.06);
-        margin-bottom: 18px;
-      }
-
-      .reveal {
-        opacity: 0;
-        transform: translateY(42px) scale(0.985);
-        transition:
-          opacity 1s cubic-bezier(0.22, 1, 0.36, 1),
-          transform 1s cubic-bezier(0.22, 1, 0.36, 1);
-        will-change: opacity, transform;
-      }
-
-      .reveal.is-visible {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-      }
-
-      .delay-a {
-        transition-delay: 0.05s;
-      }
-
-      .delay-b {
-        transition-delay: 0.18s;
-      }
-
-      .delay-c {
-        transition-delay: 0.32s;
-      }
-
-      @media (max-width: 900px) {
-        .grid-2,
-        .grid-3,
-        .discount-grid,
-        .terms-grid,
-        .form-grid {
-          grid-template-columns: 1fr;
-        }
-
-        .price-stack {
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-
-        .header-inner {
-          min-height: auto;
-          padding: 14px 0;
-          flex-direction: column;
-          align-items: flex-start;
-        }
-
-        .header-nav {
-          width: 100%;
-          gap: 10px 14px;
-        }
-
-        .header-nav a {
-          font-size: 13px;
-        }
-
-        .hero {
-          padding: 72px 0 48px;
-        }
-
-        .hero-title {
-          font-size: clamp(22px, 6vw, 34px);
-          line-height: 1.1;
-          letter-spacing: -0.05em;
-          margin: 18px 0 14px;
-          white-space: nowrap;
-        }
-
-        .hero-title-wrap::after {
-          left: 4%;
-          right: 4%;
-          height: 20px;
-          bottom: -4px;
-        }
-
-        .hero-lead {
-          font-size: 15px;
-          line-height: 1.7;
-        }
-
-        .hero-actions,
-        .section-cta,
-        .cta-actions {
-          flex-direction: column;
-          align-items: stretch;
-        }
-
-        .button {
-          width: 100%;
-          min-height: 48px;
-        }
-
-        section {
-          padding: 64px 0;
-        }
-
-        .section-title {
-          font-size: clamp(24px, 8vw, 34px);
-          line-height: 1.2;
-        }
-
-        .section-lead {
-          font-size: 14px;
-          line-height: 1.7;
-        }
-
-        .card,
-        .price-card,
-        .cta,
-        .discount-card,
-        .terms-card,
-        .payment-card,
-        .recommend-line,
-        .preview-card,
-        .delivery-card {
-          padding: 20px;
-          border-radius: 22px;
-        }
-
-        .price-value,
-        .discount-card .discount-value {
-          font-size: 28px;
-        }
-
-        .template-header {
-          align-items: stretch;
-        }
-
-        .template-header .button {
-          width: 100%;
-        }
-
-        .links {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 10px;
-        }
-
-        .mini-link {
-          justify-content: center;
-          width: 100%;
-          min-height: 40px;
-        }
-
-        .works-scroll.full-scroll {
-          grid-auto-columns: 88vw;
-        }
-
-        .works-scroll.short-scroll {
-          grid-auto-columns: min(220px, 78vw);
-        }
-
-        .works-controls {
-          justify-content: flex-start;
-        }
-
-        .full-width {
-          grid-column: auto;
-        }
-      }
-
-      @media (max-width: 480px) {
-        .container {
-          width: min(var(--max-width), calc(100% - 20px));
-        }
-
-        .hero {
-          padding: 64px 0 42px;
-        }
-
-        .hero-title {
-          font-size: clamp(20px, 6.4vw, 28px);
-          white-space: nowrap;
-        }
-
-        .hero-lead {
-          font-size: 14px;
-        }
-
-        .links,
-        .price-stack {
-          grid-template-columns: 1fr;
-        }
-
-        .works-scroll.short-scroll {
-          grid-auto-columns: min(210px, 82vw);
-        }
-      }
-
-      @media (prefers-reduced-motion: reduce) {
-        *,
-        *::before,
-        *::after {
-          animation: none !important;
-          transition: none !important;
-          scroll-behavior: auto !important;
-        }
-
-        .hero-animate,
-        .reveal {
-          opacity: 1 !important;
-          transform: none !important;
-        }
-      }
-
-      /* Rotary payment chips: keep compact even with legacy payment-chip styles */
-      .rotary-section .payment-chip {
-        min-height: 36px;
-        padding: 0 13px;
-        color: var(--muted);
-        font-size: 12px;
-        font-weight: 600;
-      }
-    </style>
-
-    <link rel="preconnect" href="https://challenges.cloudflare.com" />
-  </head>
-
-  <body>
-    <header class="site-header">
-      <div class="container header-inner">
-        <div class="brand-wrap">
-          <div class="brand">Kemurina_BGM</div>
-        </div>
-
-        <nav class="header-nav">
-          <a href="#service">サービス</a>
-          <a href="#discount">割引</a>
-          <a href="#price">料金</a>
-          <a href="#works">実績</a>
-          <a href="#contact">依頼方法</a>
-          <a href="#delivery">納期</a>
-          <a href="#terms">規約</a>
-        </nav>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Kemurina_BGM | 歌ってみたMIX受付</title>
+<meta name="description" content="歌を前に出しつつ、オケに自然に馴染む歌ってみたMIXをご案内しています。ピッチ補正・タイミング補正・ハモリ生成込み。Short ¥2,500〜、Full ¥5,000〜。初めてのご依頼もお気軽にご相談ください。" />
+{!isProduction && <meta name="robots" content="noindex, nofollow" />}
+<link rel="canonical" href="https://mix.kemurina.com/" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://mix.kemurina.com/" />
+<meta property="og:title" content="Kemurina_BGM | 歌ってみたMIX受付" />
+<meta property="og:description" content="歌を前に出しつつ、オケに自然に馴染む歌ってみたMIX。ピッチ補正・タイミング補正込みで、聞きやすい仕上がりへ整えます。" />
+<meta property="og:image" content="https://mix.kemurina.com/site-icon.jpg.jpg" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=Inter+Tight:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700&family=Shippori+Mincho:wght@500;600;800&display=swap" rel="stylesheet" />
+<link rel="preconnect" href="https://challenges.cloudflare.com" />
+</head>
+<body class="page-a">
+<a class="skip on-light" href="#carousel">本文へ移動</a>
+
+<div class="bg" aria-hidden="true" data-group>
+  {cards.map((c) => <div class="bg__img" style={`background-image:url('${c.src}')`}></div>)}
+</div>
+<div class="glyph" aria-hidden="true" data-group>{cards.map((c) => <span>{c.glyph}</span>)}</div>
+
+<header class="site-header">
+  <div class="site-header__left"><span class="page-label" data-page-label>Statement</span></div>
+  <a class="site-header__logo" href="#statement" aria-label="Kemurina_BGM トップへ">kemurina_bgm</a>
+  <div class="site-header__right">
+    <a class="btn btn--primary btn--contact on-light" href="#contact">依頼する</a>
+    <button class="menu-btn" type="button" aria-label="メニューを開く"><span class="menu-btn__text">Menu</span><span class="icon-btn" aria-hidden="true"></span></button>
+  </div>
+</header>
+
+<main id="main">
+  <h1 class="sr-only">Kemurina_BGM｜歌ってみたMIX受付</h1>
+
+  <section class="carousel" id="carousel" aria-roledescription="carousel" aria-label="サービスのご案内" style={`--n:${cards.length}`}>
+    <div class="stage">
+      <div class="stage__line" aria-hidden="true"></div>
+
+      <div class="stage__left" aria-hidden="true" data-group>
+        {cards.map((c) => (
+          <div class="meta"><p class="meta__head"><span class="meta__no">{c.no}</span><span class="meta__cat">{c.en}</span></p><p class="meta__text">{c.meta[0]}<br />{c.meta[1]}</p></div>
+        ))}
       </div>
-    </header>
 
-    <main>
-      <section class="hero">
-        <div class="container hero-inner">
-          <div class="hero-title-wrap hero-animate delay-2">
-            <h1 class="hero-title">自然で聞きやすいMIXを</h1>
-          </div>
+      <ul class="stage__list" aria-hidden="true" data-group>
+        {cards.map((c) => <li>{c.en}</li>)}
+      </ul>
 
-          <p class="hero-lead hero-animate delay-3">
-            歌を前に出しつつ、オケに自然に馴染む歌ってみたMIX。
-            ピッチ補正・タイミング補正込みで、聞きやすい仕上がりへ整えます。
-            初めてのご依頼でもお気軽にご相談ください。
-          </p>
+      <div class="cards">
+        {cards.map((c, i) => (
+          <button class="card" type="button" data-i={i} data-slug={c.slug} data-en={c.en} data-no={c.no} data-title={c.title} data-lede={c.lede} aria-haspopup="dialog">
+            <img src={c.src} alt={c.alt} width="1400" height="788" loading={i < 2 ? "eager" : "lazy"} decoding="async" />
+            <span class="card__no" aria-hidden="true"><span class="mincho">{c.no}</span><span class="display">{c.en}</span></span>
+            <span class="card__title">{c.title}</span>
+            <span class="sr-only">— {c.en} の詳細を開く</span>
+            <span class="card__shade"></span>
+          </button>
+        ))}
+      </div>
+    </div>
+  </section>
 
-          <div class="hero-actions hero-animate delay-4">
-            <a class="button button-primary" href="#contact">依頼する</a>
-            <a class="button button-secondary" href="#works">実績を見る</a>
-          </div>
-        </div>
-      </section>
+  <!-- ===== 詳細の中身（カードを開くと詳細画面へ移る） ===== -->
 
-      <section id="preview">
-        <div class="container">
-          <div class="section-head reveal delay-a">
-            <h2 class="section-title">仕上がりイメージ</h2>
-            <p class="section-lead">
-              まずは音で、仕上がりの方向性をご確認ください。代表実績とBefore / Afterを掲載しています。
-            </p>
-          </div>
+  <!-- 一 Statement -->
+  <div data-detail="0"><div class="detail-content">
+    <p class="statement-heading">歌を前に。<br />オケに、自然に。</p>
+    <p class="statement-body lines" style="margin-top:var(--space-4)">
+      <span>歌声の輪郭は、そのままに。</span>
+      <span>ピッチとタイミングを、そっと整える。</span>
+      <span>聴き疲れしない、自然な一曲へ。</span>
+      <span class="gap">はじめてのご依頼も、</span>
+      <span>お気軽にご相談ください。</span>
+    </p>
+    <div class="d-cta">
+      <a class="btn btn--primary btn--contact on-light" href="#contact">依頼する</a>
+      <a class="btn btn--ghost" href="#works" style="height:46px">実績を見る</a>
+    </div>
+  </div></div>
 
-          <div class="grid-2">
-            <article class="preview-card reveal delay-a">
-              <h3>MIX実績まとめ</h3>
-              <p>これまでのMIX実績をまとめて確認したい方向けの動画です。</p>
-              <div class="preview-video">
-                <iframe
-                  src="https://www.youtube.com/embed/AFOxrX_DV-s"
-                  title="MIX実績まとめ"
-                  loading="lazy"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                  allowfullscreen
-                ></iframe>
-              </div>
-            </article>
+  <!-- 二 Listen -->
+  <div data-detail="1"><div class="detail-content">
+    <p class="d-lead">まずは音で、仕上がりの方向性をご確認ください。代表実績とBefore / Afterを掲載しています。</p>
+    <ol class="d-videos" style="margin-top:var(--space-3)">
+      <li>
+        <a class="video" href="https://www.youtube.com/watch?v=AFOxrX_DV-s" target="_blank" rel="noopener noreferrer" aria-label="MIX実績まとめ をYouTubeで見る">
+          <img src="/images/plan-a/yt-AFOxrX_DV-s.jpg" alt="" loading="lazy" decoding="async" /><span class="video__play">Watch on YouTube</span>
+        </a>
+        <p class="d-videos__cap"><span>一</span>MIX実績まとめ</p>
+        <p>これまでのMIX実績をまとめて確認したい方向けの動画です。</p>
+      </li>
+      <li>
+        <a class="video" href="https://www.youtube.com/watch?v=KuftHOlZtrM" target="_blank" rel="noopener noreferrer" aria-label="Before / After をYouTubeで見る">
+          <img src="/images/plan-a/yt-KuftHOlZtrM.jpg" alt="" loading="lazy" decoding="async" /><span class="video__play">Watch on YouTube</span>
+        </a>
+        <p class="d-videos__cap"><span>二</span>Before / After</p>
+        <p>補正やバランス調整による変化を確認したい方向けの動画です。</p>
+      </li>
+    </ol>
+    <p class="d-links"><a class="arrow-link" href="#works">実績一覧を見る <span aria-hidden="true">→</span></a></p>
+  </div></div>
 
-            <article class="preview-card reveal delay-b">
-              <h3>Before / After</h3>
-              <p>補正やバランス調整による変化を確認したい方向けの動画です。</p>
-              <div class="preview-video">
-                <iframe
-                  src="https://www.youtube.com/embed/KuftHOlZtrM"
-                  title="Before After"
-                  loading="lazy"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                  allowfullscreen
-                ></iframe>
-              </div>
-            </article>
-          </div>
+  <!-- 三 Service -->
+  <div data-detail="2"><div class="detail-content">
+    <p class="d-lead">歌ってみた制作に必要な各工程を、楽曲と歌唱に合わせて丁寧に仕上げます。</p>
+    <ol class="d-rows" style="margin-top:var(--space-3)">
+      {services.map((s, i) => (
+        <li><span class="no">{kanji[i + 1]}</span><h3 class="name">{s.title}</h3><p class="text">{s.description}{s.note}</p></li>
+      ))}
+    </ol>
+    <div class="d-block">
+      <p class="d-label"><span class="mincho">修正について</span><span class="display">Revision</span></p>
+      <ul class="d-list">
+        <li>無料修正は基本2回まで</li>
+        <li>初回依頼は1回まで</li>
+        <li>基本修正以外の大幅な変更は別途ご相談</li>
+      </ul>
+    </div>
+  </div></div>
 
-          <div class="section-cta reveal delay-c">
-            <a class="button button-secondary" href="#works">実績一覧を見る</a>
-          </div>
-        </div>
-      </section>
+  <!-- 四 Price -->
+  <div data-detail="3"><div class="detail-content" id="price-detail">
+    <div class="d-block">
+      <p class="d-label"><span class="mincho">プラン</span><span class="display">Plan</span></p>
+      <ol class="d-rows d-rows--price">
+        {pricing.map((p, i) => (
+          <li><span class="no">{kanji[i + 1]}</span><h3 class="name">{p.title}</h3><p class="figure">{p.priceLabel}<small>{p.suffix}</small></p><p class="text">{p.description}{p.note}</p></li>
+        ))}
+      </ol>
+      <p class="d-note" data-guide-included>基本内容の範囲であれば追加料金なし。ハモリ生成も含めてご案内しています。</p>
+      <dl class="d-facts">
+        <div><dt>お支払い方法</dt><dd>{payments.join(" / ")}</dd></div>
+        <div><dt data-intake-title>通常の目安納期</dt><dd data-intake="delivery">1週間〜2週間程度</dd></div>
+      </dl>
+    </div>
+    <div class="d-block">
+      <p class="d-label"><span class="mincho">割引</span><span class="display">Discount</span></p>
+      <p class="d-lead" style="margin-bottom:var(--space-2)">条件に応じてご利用いただける割引をご用意しています。</p>
+      <ol class="d-rows d-rows--price">
+        {discounts.map((d, i) => (
+          <li><span class="no">{kanji[i + 1]}</span><h3 class="name">{d.title}</h3><p class="figure">{d.amountLabel}</p><p class="text">{d.description}{d.note}</p></li>
+        ))}
+      </ol>
+      <p class="d-note">詳しい注意点・お願い事項は <a href="#terms">規約・注意事項</a> をご確認ください。</p>
+      <div class="d-cta">
+        <a class="btn btn--primary on-light" href="#contact" style="height:46px">料金を確認して依頼する</a>
+      </div>
+    </div>
+  </div></div>
 
-      <section id="service">
-        <div class="container">
-          <div
-            id="serviceRotary"
-            class="rotary-section reveal delay-a"
-            aria-live="polite"
-          ></div>
+  <!-- 五 Works -->
+  <div data-detail="4"><div class="detail-content">
+    <p class="d-lead">制作実績の一部をアクセスごとにランダムでご紹介しています。Full / Short を切り替えてご確認いただけます。</p>
+    <div class="works" data-works>
+      <div class="works__tabs" role="tablist" aria-label="実績の種類">
+        <button type="button" role="tab" id="works-tab-short" aria-controls="works-short" aria-selected="true">Short</button>
+        <button type="button" role="tab" id="works-tab-full" aria-controls="works-full" aria-selected="false" tabindex="-1">Full</button>
+      </div>
+      <div role="tabpanel" id="works-short" data-type="short" aria-labelledby="works-tab-short"><ol class="works__grid works__grid--short"></ol></div>
+      <div role="tabpanel" id="works-full" data-type="full" aria-labelledby="works-tab-full" hidden><ol class="works__grid works__grid--full"></ol></div>
+    </div>
+    <p class="d-links">
+      <a class="arrow-link" href="/works">すべての実績を見る <span aria-hidden="true">→</span></a>
+      <a class="arrow-link" href="#contact">このような仕上がりを希望する <span aria-hidden="true">→</span></a>
+    </p>
+  </div></div>
 
-          <details
-            class="inline-disclosure reveal delay-b"
-            style="margin-top: 20px;"
-          >
-            <summary>
-              修正について
-            </summary>
+  <!-- 六 Delivery -->
+  <div data-detail="5"><div class="detail-content">
+    <p class="d-lead">ご依頼内容や受付状況により前後しますが、下記を目安としてご案内しています。</p>
+    <div class="d-block">
+      <p class="d-label"><span class="mincho">納期の目安</span><span class="display">Schedule</span></p>
+      <ul class="d-list">
+        <li>第一稿のお渡しは、<strong data-intake="delivery">1週間〜2週間程度</strong>を目安としております。</li>
+        <li>ご依頼内容、トラック数、修正回数、受付状況により前後する場合があります。</li>
+        <li>お急ぎ対応や納期指定がある場合は、事前にご相談ください。</li>
+        <li>納期お任せ割引をご利用の場合は、通常進行よりお時間をいただく場合があります。</li>
+      </ul>
+    </div>
+  </div></div>
 
-            <div style="margin-top: 12px;">
-              <ul>
-                <li>
-                  無料修正は基本2回まで
-                </li>
+  <!-- 七 Terms -->
+  <div data-detail="6"><div class="detail-content">
+    <p class="d-lead">安心してご依頼いただくため、事前にご確認いただきたい内容をまとめています。特に割引をご利用の場合は、該当条件をご確認ください。</p>
+    <div class="d-block">
+      <p class="d-label"><span class="mincho">割引利用について</span><span class="display">Discount</span></p>
+      <ul class="d-list">
+        <li><strong>共通：</strong>割引のご利用を希望される場合は、ご相談・お見積り時に事前申告をお願いいたします。</li>
+        <li><strong>共通：</strong>割引の併用は不可とさせていただきます。</li>
+        <li><strong>納期お任せ割引：</strong>納期指定・お急ぎ対応がある場合は対象外です。</li>
+        <li><strong>銀行振込割引：</strong>お支払い方法を銀行振込でご指定いただく場合のみ適用となります。</li>
+        <li><strong>補正不要割引：</strong>ピッチ補正・タイミング補正が不要な場合のみ適用となります。</li>
+        <li><strong>継続依頼割引：</strong>同一名義・ご本人様からのご依頼に限ります。</li>
+        <li><strong>ご友人紹介割引：</strong>ご紹介者様・ご友人様双方の確認が取れた場合のみ対象です。</li>
+        <li><strong>共通：</strong>作業内容や受付状況により、適用可否をこちらで判断させていただく場合がございます。</li>
+      </ul>
+    </div>
+    <div class="d-block">
+      <p class="d-label"><span class="mincho">ご依頼・作業について</span><span class="display">Work</span></p>
+      <ul class="d-list">
+        <li>第一稿納期は目安であり、確約ではありません。受付状況や内容により変動します。</li>
+        <li data-guide-revisions>初回依頼の無料修正は1回まで、通常依頼は2回までを目安とし、大幅修正や追加作業は別料金となる場合があります。</li>
+        <li>音源差し替え、構成変更、追加トラック対応など、当初見積り外の作業は追加料金の対象となる場合があります。</li>
+        <li>ご提出いただく音源状態によっては、仕上がりや対応範囲に制限が出る場合があります。</li>
+        <li>納品後のデータ管理には限りがあるため、納品物はお早めに保存をお願いいたします。</li>
+        <li>実績としての掲載可否は事前に確認のうえ対応します。掲載不可の場合はあらかじめお知らせください。</li>
+      </ul>
+      <div class="d-cta">
+        <a class="btn btn--primary on-light" href="#contact" style="height:46px">内容を確認して依頼する</a>
+      </div>
+    </div>
+  </div></div>
 
-                <li>
-                  初回依頼は1回まで
-                </li>
+  <!-- ===== 八 依頼方法 ===== -->
+  <section class="contact" id="contact" data-label="依頼方法" data-label-font="mincho" aria-labelledby="contact-title">
+    <div class="split">
+      <div class="split__aside">
+        <p class="contact__no"><span class="mincho">八</span><span class="display">Contact</span></p>
+        <h2 class="h2" id="contact-title">依頼方法</h2>
+        <p class="split__lead">下記フォームから直接ご依頼いただけます。音源はファイルまたはURLで送信できます。</p>
+        <dl class="contact__status">
+          <dt>現在の受付状況</dt><dd data-intake="status">フォームまたはXでご確認ください</dd>
+          <dt data-intake-title>通常の目安納期</dt><dd data-intake="delivery">1週間〜2週間程度</dd>
+        </dl>
+      </div>
 
-                <li>
-                  基本修正以外の大幅な変更は別途ご相談
-                </li>
-              </ul>
+      <div class="split__main">
+        <p class="form-note">必要事項をご入力のうえ、音源ファイルまたは外部URLをご提出ください。</p>
+
+        <form action="https://usebasin.com/f/37f8b31c20f9" method="POST" enctype="multipart/form-data" accept-charset="UTF-8" class="request-form" id="mixRequestForm" novalidate>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="name">お名前 / 活動名</label>
+              <input id="name" name="name" type="text" required maxlength="100" placeholder="例：Kemurina_BGM" autocomplete="nickname" />
             </div>
-          </details>
-        </div>
-      </section>
-
-      <section id="discount">
-        <div class="container">
-          <div
-            id="discountRotary"
-            class="rotary-section reveal delay-a"
-            aria-live="polite"
-          ></div>
-
-          <p class="discount-footer-link reveal delay-c">
-            詳しい注意点・お願い事項は
-            <a class="inline-link" href="#terms">こちらの規約・注意事項</a>
-            をご確認ください。
-          </p>
-        </div>
-      </section>
-
-      <section id="price">
-        <div class="container">
-          <div
-            id="pricingRotary"
-            class="rotary-section reveal delay-a"
-            aria-live="polite"
-          ></div>
-
-          <div class="price-highlight reveal delay-b" style="margin-top: 22px;" aria-live="polite">
-            <strong data-intake-title>通常の目安納期</strong>：<span data-intake="delivery">1週間〜2週間程度</span>
-          </div>
-
-          <div class="price-highlight reveal delay-b" style="margin-top: 22px;">
-            <strong>基本修正以外での追加料金なし / ハモリ生成込み</strong>
-            <p data-guide-included>
-              基本内容の範囲であれば追加料金なし。ハモリ生成も含めてご案内しています。
-            </p>
-          </div>
-
-          <div class="section-cta reveal delay-c">
-            <a class="button button-primary" href="#contact">料金を確認して依頼する</a>
-          </div>
-        </div>
-      </section>
-
-      <section id="works">
-        <div class="container">
-          <div class="section-head reveal delay-a">
-            <h2 class="section-title">実績</h2>
-            <p class="section-lead">
-              制作実績の一部をアクセスごとにランダムでご紹介しています。
-              Full / Short を切り替えてご確認いただけます。
-            </p>
-          </div>
-
-          <div
-            class="works-tabs reveal delay-a"
-            role="tablist"
-            aria-label="実績カテゴリ切り替え"
-          >
-            <button
-              class="works-tab is-active"
-              type="button"
-              data-home-works-tab="short"
-              aria-selected="true"
-            >
-              Short
-            </button>
-
-            <button
-              class="works-tab"
-              type="button"
-              data-home-works-tab="full"
-              aria-selected="false"
-            >
-              Full
-            </button>
-          </div>
-
-          <div
-            class="works-panel reveal delay-b"
-            data-home-works-panel="full"
-          >
-            <div class="works-scroll-wrap">
-              <div class="works-controls">
-                <button
-                  class="works-nav-button"
-                  type="button"
-                  id="homeFullPrev"
-                  aria-label="前のFull実績を見る"
-                >
-                  ←
-                </button>
-
-                <button
-                  class="works-nav-button"
-                  type="button"
-                  id="homeFullNext"
-                  aria-label="次のFull実績を見る"
-                >
-                  →
-                </button>
-              </div>
-
-              <div
-                class="works-scroll full-scroll"
-                id="homeFullWorks"
-                aria-live="polite"
-              ></div>
+            <div class="form-group">
+              <label for="email">メールアドレス（どちらか必須）</label>
+              <input id="email" name="email" type="email" maxlength="254" placeholder="例：sample@example.com" autocomplete="email" />
             </div>
-          </div>
-
-          <div
-            class="works-panel is-active reveal delay-b"
-            data-home-works-panel="short"
-          >
-            <div class="works-scroll-wrap">
-              <div class="works-controls">
-                <button
-                  class="works-nav-button"
-                  type="button"
-                  id="homeShortPrev"
-                  aria-label="前のShort実績を見る"
-                >
-                  ←
-                </button>
-
-                <button
-                  class="works-nav-button"
-                  type="button"
-                  id="homeShortNext"
-                  aria-label="次のShort実績を見る"
-                >
-                  →
-                </button>
-              </div>
-
-              <div
-                class="works-scroll short-scroll"
-                id="homeShortWorks"
-                aria-live="polite"
-              ></div>
+            <div class="form-group">
+              <label for="x_account">Xアカウント（どちらか必須）</label>
+              <input id="x_account" name="x_account" type="text" maxlength="100" placeholder="例：@Kemurina_BGM" />
             </div>
-          </div>
-
-          <div class="section-cta reveal delay-c">
-            <a
-              class="button button-secondary"
-              href="/works"
-            >
-              すべての実績を見る
-            </a>
-
-            <a
-              class="button button-secondary"
-              href="#contact"
-            >
-              このような仕上がりを希望する
-            </a>
-          </div>
-        </div>
-      </section>
-
-      <section id="contact">
-        <div class="container">
-          <div class="section-head reveal delay-a">
-            <h2 class="section-title">依頼方法</h2>
-            <p class="section-lead">
-              下記フォームから直接ご依頼いただけます。音源はファイルまたはURLで送信できます。
+            <p class="contact-choice-note">
+              <strong>連絡先は、Xアカウントまたはメールアドレスのどちらか一方をご入力ください。</strong>
+              両方入力いただいても問題ありません。
             </p>
-          </div>
+            <div class="form-group">
+              <label for="request_type">依頼種別</label>
+              <select id="request_type" name="request_type" required>
+                <option value="">選択してください</option>
+                <option value="short">Short</option>
+                <option value="onechorus">ワンコーラス</option>
+                <option value="full">フルコーラス</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="discount">割引利用</label>
+              <select id="discount" name="discount">
+                <option value="">選択してください</option>
+                <option value="delivery-flex">納期お任せ割引</option>
+                <option value="bank-transfer">銀行振込割引</option>
+                <option value="no-correction">補正不要割引</option>
+                <option value="repeat">継続依頼割引</option>
+                <option value="referral">ご友人紹介割引</option>
+                <option value="none">なし</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="payment_method">お支払い方法</label>
+              <select id="payment_method" name="payment_method" required>
+                <option value="">選択してください</option>
+                <option value="bank">銀行振込</option>
+                <option value="applepay">Apple Pay</option>
+                <option value="googlepay">Google Pay</option>
+                <option value="card">各種クレジットカード</option>
+                <option value="paypay">PayPay</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="deadline">希望納期</label>
+              <input id="deadline" name="deadline" type="date" />
+            </div>
+            <div class="form-group">
+              <label for="song_title">曲名</label>
+              <input id="song_title" name="song_title" type="text" maxlength="200" placeholder="例：シャンティ" />
+            </div>
+            <div class="form-group">
+              <label for="key_change">キー変更</label>
+              <input id="key_change" name="key_change" type="text" maxlength="50" placeholder="例：原キー / -2 / +3" />
+            </div>
+            <div class="form-group full-width">
+              <label for="original_url">本家URL</label>
+              <input id="original_url" name="original_url" type="url" placeholder="例：https://..." />
+            </div>
+            <div class="form-group full-width">
+              <label for="reference_url">参考URL</label>
+              <input id="reference_url" name="reference_url" type="url" placeholder="例：https://..." />
+            </div>
+            <div class="form-group full-width">
+              <label for="audio_url">外部音源URL（任意）</label>
+              <input id="audio_url" name="audio_url" type="url" placeholder="すでにクラウドへ保存済みの場合のみ入力してください" />
+            </div>
 
-          <div class="card reveal delay-b">
-            <p class="form-note">
-              必要事項をご入力のうえ、音源ファイルまたは外部URLをご提出ください。
-            </p>
+            <div class="form-group full-width">
+              <div class="turnstile-panel">
+                <h3 class="turnstile-panel-title">セキュリティ確認</h3>
+                <p class="turnstile-panel-note">不正送信を防ぐため、Cloudflare Turnstileによる確認を行います。確認完了後、ファイルのアップロードと依頼送信が可能になります。</p>
+                <div id="requestTurnstile" data-sitekey="0x4AAAAAAD0EAvkoEt8YY9Ds"></div>
+                <p id="turnstileStatus" class="turnstile-status" role="status">セキュリティ確認を完了してください。</p>
+              </div>
+            </div>
 
-            <form
-              action="https://usebasin.com/f/37f8b31c20f9"
-              method="POST"
-              enctype="multipart/form-data"
-              accept-charset="UTF-8"
-              class="request-form"
-              id="mixRequestForm"
-              novalidate
-            >
-              <div class="form-grid">
-                <div class="form-group">
-                  <label for="name">お名前 / 活動名</label>
-                  <input id="name" name="name" type="text" required maxlength="100" placeholder="例：Kemurina_BGM" />
-                </div>
-
-                <div class="form-group">
-                  <label for="email">メールアドレス（どちらか必須）</label>
-                  <input id="email" name="email" type="email" maxlength="254" placeholder="例：sample@example.com" />
-                </div>
-
-                <div class="form-group">
-                  <label for="x_account">Xアカウント（どちらか必須）</label>
-                  <input id="x_account" name="x_account" type="text" maxlength="100" placeholder="例：@Kemurina_BGM" />
-                </div>
-
-                <p class="contact-choice-note">
-                  <strong>連絡先は、Xアカウントまたはメールアドレスのどちらか一方をご入力ください。</strong>
-                  両方入力いただいても問題ありません。
+            <div class="form-group full-width">
+              <div class="upload-panel">
+                <h3 class="upload-panel-title">録音データ・関連ファイル</h3>
+                <p class="upload-panel-note" data-guide-upload>
+                  このサイトから直接送信できます。最大10ファイル、1ファイル1GB、合計3GBまで。<br />
+                  対応形式：WAV / MP3 / FLAC / AIF / AIFF / ZIP<br />
+                  アップロード前に活動名と、分かる場合は曲名を入力してください。
                 </p>
-
-                <div class="form-group">
-                  <label for="request_type">依頼種別</label>
-                  <select id="request_type" name="request_type" required>
-                    <option value="">選択してください</option>
-                    <option value="short">Short</option>
-                    <option value="onechorus">ワンコーラス</option>
-                    <option value="full">フルコーラス</option>
-                  </select>
+                <input class="upload-file-input" id="r2Files" type="file" multiple accept=".wav,.mp3,.flac,.aif,.aiff,.zip" />
+                <div class="upload-drop-zone" id="uploadDropZone" role="button" tabindex="0" aria-label="ファイルをドラッグ＆ドロップ、またはクリックして選択">
+                  <p class="upload-drop-zone-title">ここにファイルをドラッグ＆ドロップ</p>
+                  <p class="upload-drop-zone-note">またはクリックしてファイルを選択してください</p>
                 </div>
-
-                <div class="form-group">
-                  <label for="discount">割引利用</label>
-                  <select id="discount" name="discount">
-                    <option value="">選択してください</option>
-                    <option value="delivery-flex">納期お任せ割引</option>
-                    <option value="bank-transfer">銀行振込割引</option>
-                    <option value="no-correction">補正不要割引</option>
-                    <option value="repeat">継続依頼割引</option>
-                    <option value="referral">ご友人紹介割引</option>
-                    <option value="none">なし</option>
-                  </select>
+                <div class="upload-actions">
+                  <label class="btn btn--ghost" for="r2Files">ファイルを選択</label>
+                  <button class="btn btn--primary on-light" id="uploadFilesButton" type="button" disabled>ファイルをアップロード</button>
                 </div>
-
-                <div class="form-group">
-                  <label for="payment_method">お支払い方法</label>
-                  <select id="payment_method" name="payment_method" required>
-                    <option value="">選択してください</option>
-                    <option value="bank">銀行振込</option>
-                    <option value="applepay">Apple Pay</option>
-                    <option value="googlepay">Google Pay</option>
-                    <option value="card">各種クレジットカード</option>
-                    <option value="paypay">PayPay</option>
-                  </select>
-                </div>
-
-                <div class="form-group">
-                  <label for="deadline">希望納期</label>
-                  <input id="deadline" name="deadline" type="date" />
-                </div>
-
-                <div class="form-group">
-                  <label for="song_title">曲名</label>
-                  <input id="song_title" name="song_title" type="text" maxlength="200" placeholder="例：シャンティ" />
-                </div>
-
-                <div class="form-group">
-                  <label for="key_change">キー変更</label>
-                  <input id="key_change" name="key_change" type="text" maxlength="50" placeholder="例：原キー / -2 / +3" />
-                </div>
-
-                <div class="form-group full-width">
-                  <label for="original_url">本家URL</label>
-                  <input id="original_url" name="original_url" type="url" placeholder="例：https://..." />
-                </div>
-
-                <div class="form-group full-width">
-                  <label for="reference_url">参考URL</label>
-                  <input id="reference_url" name="reference_url" type="url" placeholder="例：https://..." />
-                </div>
-
-                <div class="form-group full-width">
-                  <label for="audio_url">外部音源URL（任意）</label>
-                  <input
-                    id="audio_url"
-                    name="audio_url"
-                    type="url"
-                    placeholder="すでにクラウドへ保存済みの場合のみ入力してください"
-                  />
-                </div>
-
-                <div class="form-group full-width">
-                  <div class="turnstile-panel">
-                    <h3 class="turnstile-panel-title">セキュリティ確認</h3>
-                    <p class="turnstile-panel-note">
-                      不正送信を防ぐため、Cloudflare Turnstileによる確認を行います。
-                      確認完了後、ファイルのアップロードと依頼送信が可能になります。
-                    </p>
-
-                    <div
-                      id="requestTurnstile"
-                      data-sitekey="0x4AAAAAAD0EAvkoEt8YY9Ds"
-                    ></div>
-
-                    <p
-                      id="turnstileStatus"
-                      class="turnstile-status"
-                      role="status"
-                    >
-                      セキュリティ確認を完了してください。
-                    </p>
-                  </div>
-                </div>
-
-                <div class="form-group full-width">
-                  <div class="upload-panel">
-                    <div class="upload-panel-header">
-                      <div>
-                        <h3 class="upload-panel-title">録音データ・関連ファイル</h3>
-                        <p class="upload-panel-note" data-guide-upload>
-                          このサイトから直接送信できます。最大10ファイル、1ファイル1GB、合計3GBまで。<br />
-                          対応形式：WAV / MP3 / FLAC / AIF / AIFF / ZIP<br />
-                          アップロード前に活動名と、分かる場合は曲名を入力してください。
-                        </p>
-                      </div>
-                    </div>
-
-                    <input
-                      class="upload-file-input"
-                      id="r2Files"
-                      type="file"
-                      multiple
-                      accept=".wav,.mp3,.flac,.aif,.aiff,.zip"
-                    />
-
-                    <div
-                      class="upload-drop-zone"
-                      id="uploadDropZone"
-                      role="button"
-                      tabindex="0"
-                      aria-label="ファイルをドラッグ＆ドロップ、またはクリックして選択"
-                    >
-                      <p class="upload-drop-zone-title">
-                        ここにファイルをドラッグ＆ドロップ
-                      </p>
-                      <p class="upload-drop-zone-note">
-                        またはクリックしてファイルを選択してください
-                      </p>
-                    </div>
-
-                    <div class="upload-actions">
-                      <label class="button button-secondary" for="r2Files">ファイルを選択</label>
-                      <button
-                        class="button button-primary"
-                        id="uploadFilesButton"
-                        type="button"
-                        disabled
-                      >
-                        ファイルをアップロード
-                      </button>
-                    </div>
-
-                    <p class="upload-summary" id="uploadSummary">
-                      ファイルはまだ選択されていません。
-                    </p>
-
-                    <div class="upload-file-list" id="uploadFileList"></div>
-
-                    <div class="upload-message" id="uploadMessage" role="status"></div>
-                  </div>
-                </div>
-
-                <input id="requestIdField" name="request_id" type="hidden" />
-                <input id="uploadedFilesJsonField" name="uploaded_files_json" type="hidden" />
-                <input id="uploadedFileNamesField" name="uploaded_file_names" type="hidden" />
-                <input id="uploadedObjectKeysField" name="uploaded_object_keys" type="hidden" />
-                <input id="uploadedTotalBytesField" name="uploaded_total_bytes" type="hidden" />
-                <input id="uploadStatusField" name="upload_status" type="hidden" value="not_selected" />
-
-                <div class="form-group full-width">
-                  <label for="message">ご要望・備考</label>
-                  <textarea
-                    id="message"
-                    name="message"
-                    rows="6"
-                    maxlength="3000"
-                    placeholder="例：歌を前に出しつつ自然に馴染む仕上がりを希望します。"
-                  ></textarea>
-                </div>
+                <p class="upload-summary" id="uploadSummary">ファイルはまだ選択されていません。</p>
+                <div class="upload-file-list" id="uploadFileList"></div>
+                <div class="upload-message" id="uploadMessage" role="status"></div>
               </div>
-
-              <button class="button button-primary" id="submitRequestButton" type="submit" disabled>この内容で依頼する</button>
-            </form>
-
-            <div id="mix-form-success" class="form-status success" role="status">
-              依頼を送信しました。内容を確認のうえ、折り返しご連絡いたします。しばらくお待ちください。
             </div>
 
-            <div id="mix-form-error" class="form-status error" role="alert">
-              送信に失敗しました。時間をおいて再度お試しいただくか、Xよりご連絡ください。
+            <input id="requestIdField" name="request_id" type="hidden" />
+            <input id="uploadedFilesJsonField" name="uploaded_files_json" type="hidden" />
+            <input id="uploadedFileNamesField" name="uploaded_file_names" type="hidden" />
+            <input id="uploadedObjectKeysField" name="uploaded_object_keys" type="hidden" />
+            <input id="uploadedTotalBytesField" name="uploaded_total_bytes" type="hidden" />
+            <input id="uploadStatusField" name="upload_status" type="hidden" value="not_selected" />
+
+            <div class="form-group full-width">
+              <label for="message">ご要望・備考</label>
+              <textarea id="message" name="message" rows="6" maxlength="3000" placeholder="例：歌を前に出しつつ自然に馴染む仕上がりを希望します。"></textarea>
             </div>
           </div>
 
-          <div class="card template-card reveal delay-c">
-            <div class="template-header">
-              <h3 style="margin: 0;">X依頼テンプレート</h3>
-              <button
-                id="copyTemplateButton"
-                type="button"
-                class="button button-secondary"
-                style="min-height: 42px; cursor: pointer;"
-              >
-                テンプレートをコピー
-              </button>
-            </div>
+          <div class="form-submit">
+            <button class="btn btn--primary on-light" id="submitRequestButton" type="submit" disabled>この内容で依頼する</button>
+          </div>
+        </form>
 
-            <div id="xTemplateText" class="template-box">【X依頼テンプレート】
+        <div id="mix-form-success" class="form-status success" role="status">依頼を送信しました。内容を確認のうえ、折り返しご連絡いたします。しばらくお待ちください。</div>
+        <div id="mix-form-error" class="form-status error" role="alert">送信に失敗しました。時間をおいて再度お試しいただくか、Xよりご連絡ください。</div>
+
+        <div class="template">
+          <div class="template__head">
+            <h3>X依頼テンプレート</h3>
+            <button id="copyTemplateButton" type="button" class="btn btn--ghost">テンプレートをコピー</button>
+          </div>
+          <div id="xTemplateText" class="template-box">【X依頼テンプレート】
 ・曲名
 ・キー（原キー / ±）
 ・録音音源URL（Vocal / Inst）
@@ -2157,965 +408,68 @@ import "../styles/rotaryCarousel.css";
 ・ご要望
 ・割引利用の有無
 ・お支払方法（銀行振込 / Apple Pay / Google Pay / 各種クレジットカード / PayPay）</div>
-
-            <p id="copyTemplateMessage" class="sub">
-              コピーしてそのままDMでお送りください。
-            </p>
-          </div>
+          <p id="copyTemplateMessage">コピーしてそのままDMでお送りください。</p>
         </div>
-      </section>
-
-      <section id="delivery">
-        <div class="container">
-          <div class="section-head reveal delay-a">
-            <h2 class="section-title">目安納期</h2>
-            <p class="section-lead">
-              ご依頼内容や受付状況により前後しますが、下記を目安としてご案内しています。
-            </p>
-          </div>
-
-          <div class="delivery-card reveal delay-b">
-            <h3>納期の目安</h3>
-            <ul>
-              <li>第一稿のお渡しは、<strong data-intake="delivery">1週間〜2週間程度</strong>を目安としております。</li>
-              <li>ご依頼内容、トラック数、修正回数、受付状況により前後する場合があります。</li>
-              <li>お急ぎ対応や納期指定がある場合は、事前にご相談ください。</li>
-              <li>納期お任せ割引をご利用の場合は、通常進行よりお時間をいただく場合があります。</li>
-            </ul>
-          </div>
-        </div>
-      </section>
-
-      <section id="terms">
-        <div class="container">
-          <div class="section-head reveal delay-a">
-            <h2 class="section-title">規約・注意事項</h2>
-            <p class="section-lead">
-              安心してご依頼いただくため、事前にご確認いただきたい内容をまとめています。
-              特に割引をご利用の場合は、該当条件をご確認ください。
-            </p>
-          </div>
-
-          <div class="terms-card reveal delay-c">
-            <details class="info-disclosure">
-              <summary>規約・注意事項の詳細を確認する</summary>
-              <div class="terms-grid">
-              <div class="terms-block">
-                <h4>割引利用について</h4>
-                <ul>
-                  <li><strong>共通：</strong>割引のご利用を希望される場合は、ご相談・お見積り時に事前申告をお願いいたします。</li>
-                  <li><strong>共通：</strong>割引の併用は不可とさせていただきます。</li>
-                  <li><strong>納期お任せ割引：</strong>納期指定・お急ぎ対応がある場合は対象外です。</li>
-                  <li><strong>銀行振込割引：</strong>お支払い方法を銀行振込でご指定いただく場合のみ適用となります。</li>
-                  <li><strong>補正不要割引：</strong>ピッチ補正・タイミング補正が不要な場合のみ適用となります。</li>
-                  <li><strong>継続依頼割引：</strong>同一名義・ご本人様からのご依頼に限ります。</li>
-                  <li><strong>ご友人紹介割引：</strong>ご紹介者様・ご友人様双方の確認が取れた場合のみ対象です。</li>
-                  <li><strong>共通：</strong>作業内容や受付状況により、適用可否をこちらで判断させていただく場合がございます。</li>
-                </ul>
-              </div>
-
-              <div class="terms-block">
-                <h4>ご依頼・作業について</h4>
-                <ul>
-                  <li>第一稿納期は目安であり、確約ではありません。受付状況や内容により変動します。</li>
-                  <li data-guide-revisions>初回依頼の無料修正は1回まで、通常依頼は2回までを目安とし、大幅修正や追加作業は別料金となる場合があります。</li>
-                  <li>音源差し替え、構成変更、追加トラック対応など、当初見積り外の作業は追加料金の対象となる場合があります。</li>
-                  <li>ご提出いただく音源状態によっては、仕上がりや対応範囲に制限が出る場合があります。</li>
-                  <li>納品後のデータ管理には限りがあるため、納品物はお早めに保存をお願いいたします。</li>
-                  <li>実績としての掲載可否は事前に確認のうえ対応します。掲載不可の場合はあらかじめお知らせください。</li>
-                </ul>
-              </div>
-            </div>
-          </div>
-
-          <div class="section-cta reveal delay-c">
-            <a class="button button-primary" href="#contact">内容を確認して依頼する</a>
-          </div>
-        </div>
-      </section>
-
-      <section>
-        <div class="container reveal delay-a">
-          <div class="section-head">
-            <h2 class="section-title">SNS</h2>
-          </div>
-
-          <div class="links">
-            <a class="mini-link" href="https://www.instagram.com/kemurina_bgm/#" target="_blank" rel="noreferrer">Instagram</a>
-            <a class="mini-link" href="https://x.com/Kemurina_BGM" target="_blank" rel="noreferrer">X</a>
-            <a class="mini-link" href="https://youtube.com/@kemurina_bgm?si=Siy1VBU_bJsQlawH" target="_blank" rel="noreferrer">YouTube</a>
-            <a class="mini-link" href="https://fori.io/Kemurina-BGM" target="_blank" rel="noreferrer">foriio</a>
-          </div>
-        </div>
-      </section>
-    </main>
-
-    <footer class="footer">
-      <div class="container">
-        <div class="divider"></div>
-        <p>© Kemurina_BGM</p>
-        <nav class="footer-links" aria-label="法的表示">
-          <a href="/tokushoho">特定商取引法に基づく表記</a>
-        </nav>
       </div>
-    </footer>
-
-    <IntakePanel />
-
-    <script>
-      const observer = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              entry.target.classList.add("is-visible");
-              observer.unobserve(entry.target);
-            }
-          });
-        },
-        {
-          threshold: 0.14,
-        }
-      );
-
-      document.querySelectorAll(".reveal").forEach((el) => {
-        observer.observe(el);
-      });
-
-      const copyButton = document.getElementById("copyTemplateButton");
-      const templateText = document.getElementById("xTemplateText");
-      const copyMessage = document.getElementById("copyTemplateMessage");
-
-      if (copyButton && templateText && copyMessage) {
-        copyButton.addEventListener("click", async () => {
-          try {
-            await navigator.clipboard.writeText(templateText.innerText);
-            copyButton.textContent = "コピーしました";
-            copyMessage.textContent =
-              "テンプレートをコピーしました。DMにそのまま貼り付けできます。";
-
-            setTimeout(() => {
-              copyButton.textContent = "テンプレートをコピー";
-              copyMessage.textContent =
-                "コピーしてそのままDMでお送りください。";
-            }, 2000);
-          } catch (error) {
-            copyMessage.textContent =
-              "コピーに失敗しました。手動でコピーしてください。";
-          }
-        });
-      }
-
-      import { apiResult, audioError, contactError } from "../scripts/requestValidation.js";
-
-      const R2_UPLOAD_API =
-        "https://mix-upload-api.kemurina1011.workers.dev";
-
-      const MAX_UPLOAD_FILES = 10;
-      const MAX_SINGLE_FILE_SIZE = 1024 * 1024 * 1024;
-      const MAX_TOTAL_FILE_SIZE = 3 * 1024 * 1024 * 1024;
-      const ALLOWED_UPLOAD_EXTENSIONS = new Set([
-        "wav",
-        "mp3",
-        "flac",
-        "aif",
-        "aiff",
-        "zip",
-      ]);
-
-      const mixRequestForm = document.getElementById("mixRequestForm");
-      const r2FilesInput = document.getElementById("r2Files");
-      const uploadFilesButton = document.getElementById("uploadFilesButton");
-      const submitRequestButton = document.getElementById("submitRequestButton");
-      const uploadSummary = document.getElementById("uploadSummary");
-      const uploadFileList = document.getElementById("uploadFileList");
-      const uploadMessage = document.getElementById("uploadMessage");
-      const uploadDropZone = document.getElementById("uploadDropZone");
-
-      const requestIdField = document.getElementById("requestIdField");
-      const uploadedFilesJsonField = document.getElementById("uploadedFilesJsonField");
-      const uploadedFileNamesField = document.getElementById("uploadedFileNamesField");
-      const uploadedObjectKeysField = document.getElementById("uploadedObjectKeysField");
-      const uploadedTotalBytesField = document.getElementById("uploadedTotalBytesField");
-      const uploadStatusField = document.getElementById("uploadStatusField");
-      const emailInput = document.getElementById("email");
-      const xAccountInput = document.getElementById("x_account");
-
-      const turnstileStatus =
-        document.getElementById("turnstileStatus");
-      const turnstileContainer = document.getElementById("requestTurnstile");
-
-      let selectedUploadFiles = [];
-      let uploadedFileRecords = [];
-      let uploadCompleted = false;
-      let uploadInProgress = false;
-      let sending = false;
-      let submission = null;
-      let completed = false;
-
-      let requestId = "";
-      let formSessionToken = "";
-      let formSessionExpiresAt = 0;
-      let turnstileRequestInProgress = false;
-      let turnstileWidgetId = null;
-      let turnstileNeedsReset = false;
-
-      const hasValidFormSession = () =>
-        Boolean(
-          formSessionToken &&
-            requestId &&
-            Date.now() < formSessionExpiresAt * 1000
-        );
-
-      const setTurnstileStatus = (message, type = "") => {
-        if (!turnstileStatus) return;
-
-        turnstileStatus.textContent = message;
-        turnstileStatus.className = "turnstile-status";
-
-        if (type) {
-          turnstileStatus.classList.add(type);
-        }
-      };
-
-      const sessionMessage = "セキュリティ確認を完了してから、もう一度お試しください。入力とアップロード済みの音源はこの画面に残ります。";
-
-      const promptSessionRenewal = () => {
-        if (turnstileWidgetId && !turnstileRequestInProgress &&
-            (turnstileNeedsReset || (formSessionToken && !hasValidFormSession()))) {
-          turnstileNeedsReset = false;
-          window.turnstile?.reset(turnstileWidgetId);
-        }
-      };
-
-      const formatBytes = (bytes) => {
-        if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
-
-        const units = ["B", "KB", "MB", "GB"];
-        const unitIndex = Math.min(
-          Math.floor(Math.log(bytes) / Math.log(1024)),
-          units.length - 1
-        );
-
-        const value = bytes / 1024 ** unitIndex;
-        const digits = unitIndex >= 2 ? 2 : 0;
-
-        return `${value.toFixed(digits)} ${units[unitIndex]}`;
-      };
-
-      const getFileExtension = (fileName) => {
-        const index = fileName.lastIndexOf(".");
-        return index === -1
-          ? ""
-          : fileName.slice(index + 1).toLowerCase();
-      };
-
-      const setUploadMessage = (message, type = "") => {
-        if (!uploadMessage) return;
-
-        uploadMessage.textContent = message;
-        uploadMessage.className = "upload-message";
-
-        if (message) {
-          uploadMessage.classList.add("is-visible");
-
-          if (type) {
-            uploadMessage.classList.add(type);
-          }
-        }
-      };
-
-      const resetUploadMetadata = () => {
-        uploadedFileRecords = [];
-        uploadCompleted = false;
-
-        if (uploadedFilesJsonField) uploadedFilesJsonField.value = "";
-        if (uploadedFileNamesField) uploadedFileNamesField.value = "";
-        if (uploadedObjectKeysField) uploadedObjectKeysField.value = "";
-        if (uploadedTotalBytesField) uploadedTotalBytesField.value = "";
-        if (uploadStatusField) uploadStatusField.value = "selected";
-      };
-
-      const updateSubmitAvailability = () => {
-        if (submitRequestButton) {
-          submitRequestButton.disabled = sending || uploadInProgress || completed;
-        }
-      };
-
-      const validateSelectedFiles = (files) => {
-        if (files.length > MAX_UPLOAD_FILES) {
-          throw new Error(
-            `選択できるファイルは最大${MAX_UPLOAD_FILES}個です。`
-          );
-        }
-
-        let totalSize = 0;
-
-        for (const file of files) {
-          const extension = getFileExtension(file.name);
-
-          if (!ALLOWED_UPLOAD_EXTENSIONS.has(extension)) {
-            throw new Error(
-              `${file.name}は対応していない形式です。`
-            );
-          }
-
-          if (file.size <= 0) {
-            throw new Error(
-              `${file.name}の容量を確認できません。`
-            );
-          }
-
-          if (file.size > MAX_SINGLE_FILE_SIZE) {
-            throw new Error(
-              `${file.name}は1GBを超えています。`
-            );
-          }
-
-          totalSize += file.size;
-        }
-
-        if (totalSize > MAX_TOTAL_FILE_SIZE) {
-          throw new Error(
-            "選択したファイルの合計容量が3GBを超えています。"
-          );
-        }
-
-        return totalSize;
-      };
-
-      const renderSelectedFiles = () => {
-        if (!uploadFileList || !uploadSummary) return;
-
-        uploadFileList.innerHTML = "";
-
-        if (selectedUploadFiles.length === 0) {
-          uploadSummary.textContent =
-            "ファイルはまだ選択されていません。";
-          return;
-        }
-
-        const totalSize = selectedUploadFiles.reduce(
-          (sum, file) => sum + file.size,
-          0
-        );
-
-        uploadSummary.textContent =
-          `${selectedUploadFiles.length}ファイル・合計${formatBytes(totalSize)}`;
-
-        selectedUploadFiles.forEach((file, index) => {
-          const item = document.createElement("div");
-          item.className = "upload-file-item";
-          item.dataset.uploadIndex = String(index);
-
-          item.innerHTML = `
-            <div class="upload-file-row">
-              <span class="upload-file-name"></span>
-              <span class="upload-file-size"></span>
-            </div>
-            <div class="upload-progress-track" aria-hidden="true">
-              <div class="upload-progress-bar"></div>
-            </div>
-            <div class="upload-file-row" style="margin-top: 8px;">
-              <span class="upload-file-state">アップロード待ち</span>
-            </div>
-          `;
-
-          const nameElement = item.querySelector(".upload-file-name");
-          const sizeElement = item.querySelector(".upload-file-size");
-
-          if (nameElement) nameElement.textContent = file.name;
-          if (sizeElement) sizeElement.textContent = formatBytes(file.size);
-
-          uploadFileList.appendChild(item);
-        });
-      };
-
-      const updateFileProgress = (index, percent, stateText) => {
-        const item = uploadFileList?.querySelector(
-          `[data-upload-index="${index}"]`
-        );
-
-        if (!item) return;
-
-        const progressBar = item.querySelector(".upload-progress-bar");
-        const state = item.querySelector(".upload-file-state");
-
-        if (progressBar) {
-          progressBar.style.width =
-            `${Math.max(0, Math.min(100, percent))}%`;
-        }
-
-        if (state && stateText) {
-          state.textContent = stateText;
-        }
-      };
-
-      const requestPresignedUrl = async (file, name, songTitle) => {
-        if (!hasValidFormSession()) {
-          promptSessionRenewal();
-          throw new Error(sessionMessage);
-        }
-        const contentType =
-          file.type || "application/octet-stream";
-
-        const response = await fetch(
-          `${R2_UPLOAD_API}/presign`,
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${formSessionToken}`,
-            },
-            body: JSON.stringify({
-              requestId,
-              fileName: file.name,
-              clientName: name,
-              songTitle,
-              fileSize: file.size,
-              contentType,
-            }),
-          }
-        );
-
-        const data = await response.json().catch(() => null);
-        if (!response.ok || !data?.uploadUrl || !data.objectKey) {
-          throw new Error(
-            data?.error || "アップロードURLの発行に失敗しました。"
-          );
-        }
-
-        return {
-          ...data,
-          contentType,
-        };
-      };
-
-      const uploadFileWithProgress = (
-        file,
-        uploadUrl,
-        contentType,
-        index
-      ) =>
-        new Promise((resolve, reject) => {
-          const xhr = new XMLHttpRequest();
-
-          xhr.open("PUT", uploadUrl);
-          xhr.setRequestHeader("Content-Type", contentType);
-
-          xhr.upload.addEventListener("progress", (event) => {
-            if (!event.lengthComputable) return;
-
-            const percent = Math.round(
-              (event.loaded / event.total) * 100
-            );
-
-            updateFileProgress(
-              index,
-              percent,
-              `アップロード中 ${percent}%`
-            );
-          });
-
-          xhr.addEventListener("load", () => {
-            if (xhr.status >= 200 && xhr.status < 300) {
-              updateFileProgress(index, 100, "アップロード完了");
-              resolve();
-              return;
-            }
-
-            reject(
-              new Error(
-                `R2アップロードに失敗しました（${xhr.status}）。`
-              )
-            );
-          });
-
-          xhr.addEventListener("error", () => {
-            reject(
-              new Error(
-                "通信エラーによりアップロードできませんでした。"
-              )
-            );
-          });
-
-          xhr.addEventListener("abort", () => {
-            reject(
-              new Error("アップロードが中断されました。")
-            );
-          });
-
-          xhr.send(file);
-        });
-
-      const applySelectedFiles = (files) => {
-        if (uploadInProgress || sending || submission?.registered) return;
-        try {
-          validateSelectedFiles(files);
-
-          selectedUploadFiles = files;
-          resetUploadMetadata();
-          renderSelectedFiles();
-          setUploadMessage("");
-
-          if (uploadFilesButton) {
-            uploadFilesButton.disabled =
-              selectedUploadFiles.length === 0;
-          }
-
-          updateSubmitAvailability();
-        } catch (error) {
-          selectedUploadFiles = [];
-          resetUploadMetadata();
-          renderSelectedFiles();
-
-          if (r2FilesInput) {
-            r2FilesInput.value = "";
-          }
-
-          if (uploadFilesButton) {
-            uploadFilesButton.disabled = true;
-          }
-
-          if (uploadStatusField) {
-            uploadStatusField.value = "validation_error";
-          }
-
-          setUploadMessage(
-            error instanceof Error
-              ? error.message
-              : "ファイルを確認できませんでした。",
-            "error"
-          );
-
-          updateSubmitAvailability();
-        }
-      };
-
-      if (r2FilesInput) {
-        r2FilesInput.addEventListener("change", () => {
-          const files = Array.from(r2FilesInput.files || []);
-          applySelectedFiles(files);
-        });
-      }
-
-      if (uploadDropZone && r2FilesInput) {
-        const preventDragDefaults = (event) => {
-          event.preventDefault();
-          event.stopPropagation();
-        };
-
-        ["dragenter", "dragover"].forEach((eventName) => {
-          uploadDropZone.addEventListener(eventName, (event) => {
-            preventDragDefaults(event);
-            uploadDropZone.classList.add("is-dragover");
-          });
-        });
-
-        ["dragleave", "drop"].forEach((eventName) => {
-          uploadDropZone.addEventListener(eventName, (event) => {
-            preventDragDefaults(event);
-            uploadDropZone.classList.remove("is-dragover");
-          });
-        });
-
-        uploadDropZone.addEventListener("drop", (event) => {
-          const files = Array.from(event.dataTransfer?.files || []);
-          applySelectedFiles(files);
-        });
-
-        uploadDropZone.addEventListener("click", () => {
-          if (!r2FilesInput.disabled) {
-            r2FilesInput.click();
-          }
-        });
-
-        uploadDropZone.addEventListener("keydown", (event) => {
-          if (
-            (event.key === "Enter" || event.key === " ") &&
-            !r2FilesInput.disabled
-          ) {
-            event.preventDefault();
-            r2FilesInput.click();
-          }
-        });
-      }
-
-      if (uploadFilesButton) {
-        uploadFilesButton.addEventListener("click", async () => {
-          if (
-            uploadInProgress || sending || submission?.registered ||
-            selectedUploadFiles.length === 0
-          ) {
-            return;
-          }
-
-          if (!hasValidFormSession()) {
-            promptSessionRenewal();
-            setUploadMessage(sessionMessage, "error");
-            return;
-          }
-
-          const activityInput = document.getElementById("name");
-          if (!getFormValue("name")) {
-            setUploadMessage("先にお名前・活動名を入力してください。", "error");
-            activityInput?.focus();
-            return;
-          }
-          const name = getFormValue("name");
-          const songTitle = getFormValue("song_title");
-
-          try {
-            validateSelectedFiles(selectedUploadFiles);
-
-            uploadInProgress = true;
-            uploadCompleted = false;
-
-            uploadFilesButton.disabled = true;
-
-            if (r2FilesInput) {
-              r2FilesInput.disabled = true;
-            }
-
-            if (uploadStatusField) {
-              uploadStatusField.value = "uploading";
-            }
-
-            setUploadMessage(
-              "アップロードを開始しました。この画面を閉じずにお待ちください。"
-            );
-
-            updateSubmitAvailability();
-
-            for (
-              let index = uploadedFileRecords.length;
-              index < selectedUploadFiles.length;
-              index += 1
-            ) {
-              const file = selectedUploadFiles[index];
-
-              updateFileProgress(
-                index,
-                0,
-                "アップロード準備中"
-              );
-
-              const presignData =
-                await requestPresignedUrl(file, name, songTitle);
-
-              await uploadFileWithProgress(
-                file,
-                presignData.uploadUrl,
-                presignData.contentType,
-                index
-              );
-
-              uploadedFileRecords.push({
-                originalFileName: file.name,
-                fileSize: file.size,
-                contentType: presignData.contentType,
-                objectKey: presignData.objectKey,
-              });
-            }
-
-            const totalBytes = uploadedFileRecords.reduce(
-              (sum, file) => sum + file.fileSize,
-              0
-            );
-
-            if (uploadedFilesJsonField) {
-              uploadedFilesJsonField.value =
-                JSON.stringify(uploadedFileRecords);
-            }
-
-            if (uploadedFileNamesField) {
-              uploadedFileNamesField.value =
-                uploadedFileRecords
-                  .map((file) => file.originalFileName)
-                  .join(" / ");
-            }
-
-            if (uploadedObjectKeysField) {
-              uploadedObjectKeysField.value =
-                uploadedFileRecords
-                  .map((file) => file.objectKey)
-                  .join("\n");
-            }
-
-            if (uploadedTotalBytesField) {
-              uploadedTotalBytesField.value =
-                String(totalBytes);
-            }
-
-            if (uploadStatusField) {
-              uploadStatusField.value = "completed";
-            }
-
-            uploadCompleted = true;
-
-            setUploadMessage(
-              `${uploadedFileRecords.length}ファイルのアップロードが完了しました。続けて依頼内容を送信してください。`,
-              "success"
-            );
-          } catch (error) {
-            uploadCompleted = false;
-
-            if (uploadStatusField) {
-              uploadStatusField.value = "failed";
-            }
-
-            setUploadMessage(
-              error instanceof Error
-                ? error.message
-                : "ファイルのアップロードに失敗しました。",
-              "error"
-            );
-
-            selectedUploadFiles.forEach((_, index) => {
-              if (index < uploadedFileRecords.length) return;
-              const item = uploadFileList?.querySelector(
-                `[data-upload-index="${index}"]`
-              );
-
-              const state =
-                item?.querySelector(".upload-file-state");
-
-              if (
-                state &&
-                state.textContent !== "アップロード完了"
-              ) {
-                state.textContent = "未完了";
-              }
-            });
-          } finally {
-            uploadInProgress = false;
-
-            if (r2FilesInput) {
-              r2FilesInput.disabled = false;
-            }
-
-            if (uploadFilesButton) {
-              uploadFilesButton.disabled =
-                selectedUploadFiles.length === 0 || uploadCompleted;
-            }
-
-            updateSubmitAvailability();
-          }
-        });
-      }
-
-      const basinSuccess = document.getElementById("mix-form-success");
-      const basinError = document.getElementById("mix-form-error");
-
-      const setFormStatus = (type, message) => {
-        const target =
-          type === "success" ? basinSuccess : basinError;
-        const other =
-          type === "success" ? basinError : basinSuccess;
-
-        if (other) {
-          other.classList.remove("is-visible");
-        }
-
-        if (target) {
-          target.textContent = message;
-          target.classList.add("is-visible");
-          target.scrollIntoView({
-            behavior: "smooth",
-            block: "center",
-          });
-        }
-      };
-
-      const getFormValue = (name) => {
-        const field = mixRequestForm?.elements.namedItem(name);
-        return field instanceof HTMLInputElement || field instanceof HTMLSelectElement ||
-          field instanceof HTMLTextAreaElement ? field.value.trim() : "";
-      };
-
-      function validateContactMethod() {
-        const message = contactError(getFormValue("email"), getFormValue("x_account"));
-        emailInput?.setCustomValidity(message);
-        xAccountInput?.setCustomValidity("");
-        return message;
-      }
-
-      [emailInput, xAccountInput].forEach(field => field?.addEventListener("input", validateContactMethod));
-
-      function snapshotSubmission() {
-        return {
-          registered: false,
-          notification: new FormData(mixRequestForm),
-          project: {
-            requestId,
-            clientName: getFormValue("name"),
-            email: getFormValue("email"),
-            xAccount: getFormValue("x_account"),
-            songTitle: getFormValue("song_title"),
-            requestType: getFormValue("request_type"),
-            paymentMethod: getFormValue("payment_method"),
-            discount: getFormValue("discount"),
-            deadline: getFormValue("deadline"),
-            keyChange: getFormValue("key_change"),
-            originalUrl: getFormValue("original_url"),
-            referenceUrl: getFormValue("reference_url"),
-            externalAudioUrl: getFormValue("audio_url"),
-            message: getFormValue("message"),
-            uploadedFiles: uploadedFileRecords.slice(),
-          },
-        };
-      }
-
-      const lockFormFields = locked => {
-        mixRequestForm?.querySelectorAll(".form-grid input, .form-grid select, .form-grid textarea, #uploadFilesButton")
-          .forEach(field => { field.disabled = locked; });
-        if (!locked && uploadFilesButton) {
-          uploadFilesButton.disabled = !selectedUploadFiles.length || uploadCompleted;
-        }
-      };
-
-      mixRequestForm?.addEventListener("submit", async event => {
-        event.preventDefault();
-        if (sending || uploadInProgress || completed) return;
-
-        if (!submission?.registered) {
-          const contact = validateContactMethod();
-          if (!mixRequestForm.reportValidity()) {
-            if (contact) setFormStatus("error", contact);
-            return;
-          }
-          const audio = audioError(getFormValue("audio_url"), selectedUploadFiles.length, uploadedFileRecords.length);
-          if (audio) {
-            setFormStatus("error", audio);
-            return;
-          }
-          if (!hasValidFormSession()) {
-            promptSessionRenewal();
-            setFormStatus("error", sessionMessage);
-            return;
-          }
-          submission = snapshotSubmission();
-        }
-
-        sending = true;
-        updateSubmitAvailability();
-        lockFormFields(true);
-        basinSuccess?.classList.remove("is-visible");
-        basinError?.classList.remove("is-visible");
-
-        try {
-          if (!submission.registered) {
-            submitRequestButton.textContent = "依頼を登録中…";
-            const response = await fetch(R2_UPLOAD_API + "/submit-project", {
-              method: "POST",
-              headers: { "Content-Type": "application/json", Authorization: "Bearer " + formSessionToken },
-              signal: AbortSignal.timeout(25000),
-              body: JSON.stringify(submission.project),
-            });
-            const result = await apiResult(response, "依頼を登録できませんでした。時間をおいてお試しください。");
-            if (result.requestId !== submission.project.requestId) throw new Error("受付番号を確認できませんでした。");
-            submission.registered = true;
-          }
-
-          submitRequestButton.textContent = "通知を送信中…";
-          const response = await fetch(mixRequestForm.action, {
-            method: "POST",
-            body: submission.notification,
-            headers: { Accept: "application/json" },
-            signal: AbortSignal.timeout(15000),
-          });
-          const result = await response.json().catch(() => null);
-          if (!response.ok || result?.success === false || result?.error) {
-            throw new Error("受付通知に失敗しました。");
-          }
-          completed = true;
-          submitRequestButton.textContent = "送信完了";
-          setFormStatus("success", "依頼を送信しました。内容を確認のうえ、折り返しご連絡いたします。");
-        } catch (error) {
-          if (submission.registered) {
-            submitRequestButton.textContent = "受付通知を再試行";
-            setFormStatus("error", "依頼と音源は登録済みです。受付通知だけ完了していません。この画面から通知を再試行できます。");
-          } else {
-            lockFormFields(false);
-            submitRequestButton.textContent = "この内容で依頼する";
-            const message = error instanceof Error && !["TypeError", "TimeoutError", "AbortError"].includes(error.name)
-              ? error.message
-              : "依頼の登録を確認できませんでした。通信状況を確認して再試行してください。音源の再アップロードは不要です。";
-            setFormStatus("error", message);
-          }
-        } finally {
-          sending = false;
-          updateSubmitAvailability();
-        }
-      });
-
-      const verifyTurnstile = async turnstileToken => {
-        if (turnstileRequestInProgress || hasValidFormSession()) return;
-        turnstileRequestInProgress = true;
-        turnstileNeedsReset = false;
-        setTurnstileStatus("セキュリティ確認を検証しています…");
-        try {
-          const response = await fetch(R2_UPLOAD_API + "/create-form-session", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            signal: AbortSignal.timeout(12000),
-            body: JSON.stringify({ turnstileToken, previousSessionToken: formSessionToken || undefined }),
-          });
-          const data = await apiResult(response, "セキュリティ確認に失敗しました。");
-          if (!data.requestId || !data.sessionToken || !Number.isFinite(data.expiresAt) ||
-              (requestId && data.requestId !== requestId)) {
-            throw new Error("受付番号を引き継げませんでした。アップロード済みの音源がある場合は、ページを閉じる前にXからご連絡ください。");
-          }
-          requestId = data.requestId;
-          formSessionToken = data.sessionToken;
-          formSessionExpiresAt = data.expiresAt;
-          if (requestIdField) requestIdField.value = requestId;
-          setTurnstileStatus("セキュリティ確認が完了しました。", "success");
-        } catch (error) {
-          turnstileNeedsReset = true;
-          setTurnstileStatus(error instanceof Error ? error.message : sessionMessage, "error");
-        } finally {
-          turnstileRequestInProgress = false;
-          updateSubmitAvailability();
-        }
-      };
-
-      const showTurnstileError = () => {
-        if (!hasValidFormSession()) setTurnstileStatus("セキュリティ確認を読み込めませんでした。通信環境をご確認ください。", "error");
-      };
-
-      updateSubmitAvailability();
-      if (turnstileContainer) {
-        window.initializeRequestTurnstile = () => {
-          try {
-            turnstileWidgetId = window.turnstile.render(turnstileContainer, {
-              sitekey: turnstileContainer.dataset.sitekey,
-              action: "mix_request",
-              theme: "auto",
-              "response-field": false,
-              callback: verifyTurnstile,
-              "expired-callback": () => {
-                if (!hasValidFormSession()) setTurnstileStatus(sessionMessage, "error");
-              },
-              "error-callback": showTurnstileError,
-            });
-            if (!turnstileWidgetId) showTurnstileError();
-          } catch {
-            showTurnstileError();
-          }
-        };
-        const turnstileScript = document.createElement("script");
-        turnstileScript.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=initializeRequestTurnstile";
-        turnstileScript.addEventListener("error", showTurnstileError, { once: true });
-        document.head.append(turnstileScript);
-      }
-    </script>
-
-    <script>
-      import { initHomeWorks } from "../scripts/homeWorks.js";
-      import { initRotaryCarousels } from "../scripts/rotaryCarousel.js";
-
-      initHomeWorks();
-      initRotaryCarousels();
-    </script>
-  </body>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="site-footer__top">
+    <p class="site-footer__logo" aria-label="Kemurina_BGM">kemurina_bgm</p>
+    <nav aria-label="SNS">
+      <ul>
+        <li><a href="https://www.instagram.com/kemurina_bgm/#" target="_blank" rel="noopener noreferrer">Instagram</a></li>
+        <li><a href="https://x.com/Kemurina_BGM" target="_blank" rel="noopener noreferrer">X</a></li>
+        <li><a href="https://youtube.com/@kemurina_bgm?si=Siy1VBU_bJsQlawH" target="_blank" rel="noopener noreferrer">YouTube</a></li>
+        <li><a href="https://fori.io/Kemurina-BGM" target="_blank" rel="noopener noreferrer">foriio</a></li>
+      </ul>
+    </nav>
+  </div>
+  <div class="site-footer__bottom caption">
+    <p>運営：Kemurina_BGM　© Kemurina_BGM</p>
+    <a href="/tokushoho">特定商取引法に基づく表記</a>
+  </div>
+</footer>
+
+<div class="corner corner--bl">
+  <p class="label-upper">Vocal mix for utattemita</p>
+  <p class="corner__status"><span><span data-intake="status"></span>目安納期 <span data-intake="delivery">1週間〜2週間程度</span></span></p>
+</div>
+<div class="corner corner--br">
+  <nav class="pager" aria-label="カードの切り替え">
+    {cards.map((c, i) => <button type="button" data-go={i} aria-label={`${i + 1} ${c.en}`}>{c.no}</button>)}
+  </nav>
+</div>
+<p class="sr-only" id="live" aria-live="polite"></p>
+<div class="follower" aria-hidden="true">View more</div>
+
+<!-- 詳細画面 -->
+<div class="detail" id="detail" role="dialog" aria-modal="true" aria-labelledby="detail-title" inert>
+  <div class="detail__scrim" data-close></div>
+  <div class="detail__panel">
+    <button class="detail__close" type="button" data-close><span class="display">Close</span><span class="icon-btn x" aria-hidden="true"></span></button>
+    <div class="detail__aside">
+      <img class="detail__img" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="" />
+      <div class="detail__head">
+        <p class="detail__no"><span class="mincho"></span><span class="display"></span></p>
+        <h2 class="detail__title" id="detail-title"></h2>
+        <p class="detail__lede"></p>
+      </div>
+    </div>
+    <div class="detail__body"></div>
+  </div>
+</div>
+
+<IntakePanel />
+
+<script>
+  import "../scripts/planA/base.js";
+  import "../scripts/planA/stage.js";
+  import { initWorks } from "../scripts/planA/works.js";
+  import "../scripts/requestForm.js";
+  initWorks();
+</script>
+</body>
 </html>
