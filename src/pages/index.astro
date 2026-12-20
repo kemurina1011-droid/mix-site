@@ -8,8 +8,9 @@ import { getActiveServices } from "../data/services.js";
 import { getActivePricing } from "../data/pricing.js";
 import { getActiveDiscounts } from "../data/discounts.js";
 
-// 本番（main ブランチの Cloudflare Pages ビルド）以外は検索に載せない
-const isProduction = process.env.CF_PAGES_BRANCH === "main";
+// 本番（main ブランチの Cloudflare ビルド）以外は検索に載せない
+// Workers Builds は WORKERS_CI_BRANCH、Pages は CF_PAGES_BRANCH にブランチ名が入る
+const isProduction = (process.env.WORKERS_CI_BRANCH ?? process.env.CF_PAGES_BRANCH) === "main";
 
 const services = getActiveServices();
 const pricing = getActivePricing();
