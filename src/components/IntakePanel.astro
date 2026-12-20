@@ -128,70 +128,75 @@ import { intakeContact, questionLimit } from '../scripts/intakeChat.js'
 </script>
 
 <style>
+  /* 案Aのトークン（src/styles/planA/base.css）に合わせたモノクロ・直角のパネル */
   .intake-dock {
-    position: fixed; z-index: 30; right: 0; top: min(24dvh, 195px);
-    --panel-width: min(390px, calc(100vw - 48px)); color: #f4f3f9; pointer-events: none;
+    position: fixed; z-index: 46; right: 0; top: min(24dvh, 195px); /* 右下のページ番号（40）より前、ヘッダー（50）より後ろ */
+    --panel-width: min(390px, calc(100vw - 48px)); color: var(--color-text, #F5F5F4); pointer-events: none;
+    font-family: var(--font-body, sans-serif);
   }
   .intake-toggle, .intake-close {
-    cursor: pointer; color: inherit; background: #242032; border: 1px solid #6c5f83;
-    font: inherit;
+    cursor: pointer; color: inherit; background: var(--color-surface-card, #27272A); border: 1px solid var(--color-border, #2A2A2A);
+    border-radius: 0; font: inherit;
   }
   .intake-toggle {
-    position: absolute; top: 0; right: 0; display: grid; justify-items: center;
-    pointer-events: auto; min-width: 42px; min-height: 54px; padding: 4px 7px;
-    border-radius: 12px 0 0 12px; font-size: .67rem;
-    transition: transform .22s ease;
+    position: absolute; top: 0; right: 0; display: grid; justify-items: center; align-content: center;
+    pointer-events: auto; min-width: 46px; min-height: 56px; padding: 4px 7px; border-right: 0;
+    font-family: var(--font-mincho, serif); font-size: .6875rem; letter-spacing: .08em;
+    transition: transform var(--duration-fast, .2s) var(--ease-out, ease), border-color var(--duration-fast, .2s);
   }
-  .intake-toggle span:first-child { font-size: 1.4rem; line-height: 1; }
+  .intake-toggle:hover { border-color: var(--color-text, #F5F5F4); }
+  .intake-toggle span:first-child { font-family: var(--font-latin, sans-serif); font-size: 1.25rem; line-height: 1; }
   .is-open .intake-toggle { transform: translateX(calc(-1 * var(--panel-width))); }
   .is-open .intake-toggle span:first-child { transform: rotate(180deg); }
   aside {
     width: var(--panel-width); box-sizing: border-box;
-    height: min(71dvh, 620px); display: flex; flex-direction: column; gap: 8px;
-    padding: 14px; background: #1d1a2a; border: 1px solid #6c5f83;
-    border-radius: 14px 0 0 14px; box-shadow: 0 14px 45px #100b20a3;
+    height: min(71dvh, 620px); display: flex; flex-direction: column; gap: 10px;
+    padding: 16px; background: var(--color-surface, #18181B); border: 1px solid var(--color-border, #2A2A2A); border-right: 0;
     transform: translateX(106%); visibility: hidden;
-    transition: transform .22s ease, visibility .22s;
+    transition: transform var(--duration-base, .6s) var(--ease-out, ease), visibility var(--duration-base, .6s);
   }
   .is-open aside { transform: translateX(0); visibility: visible; pointer-events: auto; }
   .intake-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .intake-header h2 { margin: 0; font-size: 1.08rem; }
-  .intake-close { border-radius: 8px; min-width: 36px; min-height: 36px; font-size: 1.25rem; }
-  dl { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0; padding: 8px 10px; background: #2c263e; border-radius: 10px; }
-  dt { font-size: .68rem; color: #e0d8ed; }
-  dd { margin: 2px 0 0; line-height: 1.35; font-size: .78rem; font-weight: 600; overflow-wrap: anywhere; }
+  .intake-header h2 { margin: 0; font-family: var(--font-mincho, serif); font-size: 1.125rem; font-weight: 500; letter-spacing: .08em; }
+  .intake-close { min-width: 40px; min-height: 40px; font-size: 1.25rem; line-height: 1; }
+  .intake-close:hover { border-color: var(--color-text, #F5F5F4); }
+  dl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; padding: 10px 12px; border-top: 1px solid var(--color-border, #2A2A2A); border-bottom: 1px solid var(--color-border, #2A2A2A); }
+  dt { font-size: .6875rem; color: var(--color-muted, #A1A1AA); letter-spacing: .04em; }
+  dd { margin: 2px 0 0; line-height: 1.4; font-size: .8125rem; font-weight: 500; overflow-wrap: anywhere; }
   dd[data-intake="message"] { font-weight: 400; }
   .chat-log {
     flex: 1 1 0; min-height: 0; overflow: auto; overscroll-behavior: contain;
-    display: flex; flex-direction: column; gap: 7px; padding: 7px;
-    border: 1px solid #49405a; border-radius: 10px; background: #181522;
+    display: flex; flex-direction: column; gap: 8px; padding: 8px 0;
   }
   .chat-log :global(.chat-message) {
-    max-width: 95%; align-self: flex-start; flex-shrink: 0; margin: 0;
-    padding: 8px 10px; border-radius: 4px 11px 11px;
-    background: #2c263c; font-size: .83rem; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-line;
+    max-width: 92%; align-self: flex-start; flex-shrink: 0; margin: 0;
+    padding: 10px 12px; background: var(--color-surface-card, #27272A);
+    font-size: .8125rem; line-height: 1.7; overflow-wrap: anywhere; white-space: pre-line;
   }
   .chat-log :global(.chat-question) {
-    align-self: flex-end; border-radius: 11px 4px 11px 11px; background: #51406d;
+    align-self: flex-end; background: transparent; border: 1px solid var(--color-border, #2A2A2A);
   }
   .chat-log :global(.chat-message p) { margin: 0; }
   .chat-log :global(.chat-message a) { display: block; width: fit-content; margin-top: 4px; }
-  .chat-log :global(.chat-message a), .chat-contact { color: #e1d2ff; text-decoration: underline; text-underline-offset: 2px; }
-  .chat-suggestions { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chat-log :global(.chat-message a), .chat-contact { color: inherit; text-decoration: underline; text-underline-offset: 4px; }
+  .chat-suggestions { display: flex; flex-wrap: wrap; gap: 6px; }
   .chat-suggestions button, .chat-form button {
-    padding: 4px 8px; border: 1px solid #6c5f83; border-radius: 7px;
-    background: #292439; color: inherit; font: inherit; font-size: .72rem; line-height: 1.4; cursor: pointer;
+    padding: 6px 10px; border: 1px solid var(--color-border, #2A2A2A); border-radius: 0;
+    background: transparent; color: inherit; font: inherit; font-size: .75rem; line-height: 1.4; cursor: pointer;
+    transition: border-color var(--duration-fast, .2s);
   }
-  .chat-suggestions button:hover, .chat-form button:hover { background: #52406e; }
-  .chat-form { display: flex; gap: 5px; }
+  .chat-suggestions button:hover { border-color: var(--color-text, #F5F5F4); }
+  .chat-form { display: flex; gap: 6px; }
   .chat-form input {
-    min-width: 0; flex: 1; padding: 7px 8px; border: 1px solid #6c5f83; border-radius: 7px;
-    background: #171520; color: inherit; font: inherit; font-size: 16px;
+    min-width: 0; flex: 1; padding: 8px 10px; border: 1px solid var(--color-border, #2A2A2A); border-radius: 0;
+    background: var(--color-bg, #0E0E0E); color: inherit; font: inherit; font-size: 16px;
   }
-  .chat-form input::placeholder { color: #b8b0c6; font-size: .82rem; }
-  .chat-form button { min-height: 38px; padding: 5px 11px; background: #46355c; font-size: .85rem; }
-  .chat-feedback { margin: 0; color: #ffcf9b; font-size: .75rem; }
-  .chat-contact { align-self: flex-end; width: fit-content; font-size: .75rem; }
+  .chat-form input:focus-visible { outline: 2px solid var(--color-text, #F5F5F4); outline-offset: 0; }
+  .chat-form input::placeholder { color: var(--color-muted, #A1A1AA); font-size: .8125rem; }
+  .chat-form button { min-height: 40px; padding: 6px 14px; border: 0; background: var(--color-accent, #E4E4E7); color: var(--color-surface, #18181B); font-size: .8125rem; font-weight: 500; }
+  .chat-form button:hover { filter: brightness(.9); }
+  .chat-feedback { margin: 0; color: var(--color-text, #F5F5F4); font-size: .75rem; }
+  .chat-contact { align-self: flex-end; width: fit-content; font-size: .75rem; color: var(--color-muted, #A1A1AA); }
   .visually-hidden {
     position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
     clip-path: inset(50%); overflow: hidden; white-space: nowrap;
@@ -199,7 +204,7 @@ import { intakeContact, questionLimit } from '../scripts/intakeChat.js'
   @media (max-width: 600px) {
     .intake-dock { top: auto; bottom: max(12px, env(safe-area-inset-bottom)); --panel-width: min(370px, calc(100vw - 47px)); }
     .intake-toggle { top: auto; bottom: 0; }
-    aside { height: min(83dvh, 580px); padding: 10px; gap: 6px; }
+    aside { height: min(83dvh, 580px); padding: 12px; gap: 8px; }
   }
   @media (max-height: 450px) {
     .intake-dock { top: auto; bottom: 7px; }

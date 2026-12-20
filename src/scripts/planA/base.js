@@ -9,7 +9,9 @@
     onNavigate: null, // ページ側で (hash) => boolean を設定すると、ページ内リンクの挙動を上書きできる
   });
 
-  // CONTENTS.md「1. グローバルナビ」
+  // CONTENTS.md「1. グローバルナビ」。トップ以外（/works など）ではトップの該当カードへ飛ぶ
+  const onTop = !!document.getElementById('carousel');
+  const navHref = (href) => (onTop || !href.startsWith('#') ? href : '/' + href);
   KB.nav = [
     { jp: 'サービス', en: 'Service', href: '#service' },
     { jp: '割引', en: 'Discount', href: '#discount' },
@@ -129,11 +131,11 @@
       <nav aria-label="メニュー">
         <ol class="menu__list">
           ${KB.nav.map((n, i) => `
-          <li style="--i:${i}"><a href="${n.href}"><span class="num">${String(i + 1).padStart(2, '0')}</span><span class="jp">${n.jp}</span><span class="en">${n.en}</span></a></li>`).join('')}
+          <li style="--i:${i}"><a href="${navHref(n.href)}"><span class="num">${String(i + 1).padStart(2, '0')}</span><span class="jp">${n.jp}</span><span class="en">${n.en}</span></a></li>`).join('')}
         </ol>
       </nav>
       <div class="menu__foot">
-        <a class="btn btn--primary btn--contact on-light" href="#contact">依頼する</a>
+        <a class="btn btn--primary btn--contact on-light" href="${navHref('#contact')}">依頼する</a>
         <a href="https://x.com/Kemurina_BGM" target="_blank" rel="noopener">X @Kemurina_BGM</a>
         <span class="caption">© Kemurina_BGM</span>
       </div>`;
@@ -142,7 +144,9 @@
     menuBtn.setAttribute('aria-expanded', 'false');
 
     let release = null;
+    let openedAt = 0;
     const open = () => {
+      openedAt = performance.now();
       menu.classList.add('is-open');
       menu.inert = false;
       menuBtn.setAttribute('aria-expanded', 'true');
@@ -152,6 +156,8 @@
     };
     const close = () => {
       if (!menu.classList.contains('is-open')) return;
+      // 携帯でMenuをタップした直後、同じ位置に出るCloseへ2回目のタップが届いて閉じるのを防ぐ
+      if (performance.now() - openedAt < 450) return;
       menu.classList.remove('is-open');
       menu.inert = true;
       menuBtn.setAttribute('aria-expanded', 'false');

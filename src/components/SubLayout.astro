@@ -1,0 +1,85 @@
+---
+// 下層ページ（/works・/tokushoho）の共通枠。DESIGN.md「7. 下層ページ」に沿って、トップ（案A）と同じヘッダー・メニュー・フッターを使う。
+import "../styles/planA/base.css";
+import "../styles/planA/sub.css";
+
+interface Props {
+  title: string;
+  description: string;
+  path: string; // 例: "/works/"
+  label: string; // ヘッダー左のページ名
+}
+
+const { title, description, path, label } = Astro.props;
+const url = `https://mix.kemurina.com${path}`;
+// 本番（main ブランチの Cloudflare Pages ビルド）以外は検索に載せない
+const isProduction = process.env.CF_PAGES_BRANCH === "main";
+---
+
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{title}</title>
+<meta name="description" content={description} />
+{!isProduction && <meta name="robots" content="noindex, nofollow" />}
+<link rel="canonical" href={url} />
+<meta property="og:url" content={url} />
+<meta property="og:title" content={title} />
+<meta property="og:type" content="website" />
+<meta property="og:image" content="https://mix.kemurina.com/site-icon.jpg.jpg" />
+<meta name="theme-color" content="#0E0E0E" />
+<link rel="icon" href="/favicon.ico" sizes="any" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=Inter+Tight:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Shippori+Mincho:wght@500;600&display=swap" rel="stylesheet" />
+</head>
+<body class="page-sub">
+<a class="skip on-light" href="#main">本文へ移動</a>
+
+<header class="site-header site-header--scrim">
+  <div class="site-header__left"><a class="back-link" href="/"><span aria-hidden="true">←</span> Back</a><span class="sr-only">（{label}）</span></div>
+  <a class="site-header__logo" href="/" aria-label="Kemurina_BGM トップへ">kemurina_bgm</a>
+  <div class="site-header__right">
+    <a class="btn btn--primary btn--contact on-light" href="/#contact">依頼する</a>
+    <button class="menu-btn" type="button" aria-label="メニューを開く"><span class="menu-btn__text">Menu</span><span class="icon-btn" aria-hidden="true"></span></button>
+  </div>
+</header>
+
+<main id="main" class="sub">
+  <slot />
+
+  <section class="touch" aria-labelledby="touch-title">
+    <h2 class="touch__title" id="touch-title">Get in touch</h2>
+    <img class="touch__img" src="/images/plan-a/u-1478737270239-2f02b77fc618.jpg" alt="暗いスタジオに置かれたコンデンサーマイク" width="1400" height="788" loading="lazy" decoding="async" />
+    <div class="touch__body">
+      <p>ご依頼・ご相談は、トップページのフォームから。<br />Xでのご相談も受け付けています。</p>
+      <a class="touch__link" href="/#contact">Contact <span aria-hidden="true">→</span></a>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="site-footer__top">
+    <p class="site-footer__logo" aria-label="Kemurina_BGM">kemurina_bgm</p>
+    <nav aria-label="SNS">
+      <ul>
+        <li><a href="https://www.instagram.com/kemurina_bgm/" target="_blank" rel="noopener noreferrer">Instagram</a></li>
+        <li><a href="https://x.com/Kemurina_BGM" target="_blank" rel="noopener noreferrer">X</a></li>
+        <li><a href="https://youtube.com/@kemurina_bgm" target="_blank" rel="noopener noreferrer">YouTube</a></li>
+        <li><a href="https://fori.io/Kemurina-BGM" target="_blank" rel="noopener noreferrer">foriio</a></li>
+      </ul>
+    </nav>
+  </div>
+  <div class="site-footer__bottom caption">
+    <p>運営：Kemurina_BGM　© Kemurina_BGM</p>
+    <a href="/tokushoho">特定商取引法に基づく表記</a>
+  </div>
+</footer>
+
+<script>
+  import "../scripts/planA/base.js";
+</script>
+</body>
+</html>
